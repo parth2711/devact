@@ -1,0 +1,234 @@
+.tracker-workspace {
+  max-width: 1120px;
+}
+
+.tracker-daily-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.tracker-onboarding {
+  margin: 1.5rem 0;
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--bg-surface);
+}
+
+.tracker-onboarding h2 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+
+.tracker-onboarding p {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  margin-bottom: 1.25rem;
+}
+
+.tracker-onboarding-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+}
+
+.tracker-onboarding-links a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  color: var(--text-primary);
+  background: var(--bg-base);
+}
+
+.tracker-onboarding-links a:hover {
+  background: var(--bg-elevated);
+}
+
+.tracker-onboarding-links small {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.history-panel {
+  margin: 1.5rem 0;
+  padding: 1.35rem;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--bg-surface);
+}
+
+.history-tools {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.history-tools h2,
+.history-tools h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.history-layout {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.3fr) minmax(0, 1fr);
+  align-items: center;
+  margin-top: 1.25rem;
+  gap: 1.25rem;
+}
+
+.history-total {
+  font-family: var(--font-heading);
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.history-unit,
+.history-change,
+.tracker-empty {
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  margin-top: 0.35rem;
+}
+
+.history-change b {
+  color: var(--accent-hover);
+  font-weight: 600;
+}
+
+.history-chart {
+  min-width: 0;
+}
+
+.contribution-calendar .history-tools > span,
+.contrib-readout {
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+.contrib-scroll {
+  display: flex;
+  gap: 3px;
+  overflow-x: auto;
+  margin: 1rem 0 0.75rem;
+  padding: 2px 2px 8px;
+}
+
+.contrib-week {
+  display: grid;
+  grid-template-rows: 18px repeat(7, 12px);
+  gap: 3px;
+  flex: 0 0 12px;
+}
+
+.contrib-week small {
+  position: relative;
+  width: 12px;
+  overflow: visible;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+}
+
+.contrib-week button {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.contrib-week button[aria-pressed=true] {
+  outline: 1px solid var(--text-primary);
+  outline-offset: 1px;
+}
+
+.contrib-readout strong {
+  color: var(--text-primary);
+}
+
+.repo-tree-browser > label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  padding: 0.45rem 0.75rem;
+  color: var(--text-secondary);
+  background: var(--bg-input);
+}
+
+.repo-tree-browser input {
+  width: 100%;
+  min-width: 0;
+  background: none;
+  border: 0;
+  color: var(--text-primary);
+  padding: 0.2rem;
+  outline: none;
+  font-size: 0.85rem;
+}
+
+.repo-tree-browser ul {
+  list-style: none;
+}
+
+.repo-tree-browser li > span,
+.repo-tree-browser summary {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+
+.repo-tree-browser li > span {
+  color: var(--text-secondary);
+}
+
+.repo-tree-browser details > ul {
+  margin-left: 0.75rem;
+  padding-left: 0.75rem;
+  border-left: 1px solid var(--border);
+}
+
+.repo-tree-browser summary {
+  cursor: pointer;
+  color: var(--text-primary);
+  list-style: none;
+}
+
+.repo-tree-browser summary::before {
+  content: '+';
+  display: inline-block;
+  width: 12px;
+  color: var(--text-muted);
+}
+
+.repo-tree-browser details[open] > summary::before {
+  content: '-';
+}
+
+@media (max-width: 720px) {
+  .tracker-onboarding-links,
+  .history-layout,
+  .tracker-daily-grid {
+    grid-template-columns: 1fr;
+  }
+}

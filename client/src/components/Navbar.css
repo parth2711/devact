@@ -1,0 +1,168 @@
+.da-nav-shell {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  width: 100%;
+  background: var(--bg-base);
+  border-bottom: 1px solid var(--border);
+  padding: 0.35rem 1.5rem;
+}
+
+.da-nav-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--text-primary);
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 1.15rem;
+  letter-spacing: -0.04em;
+}
+
+.da-nav-mark {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 16px;
+}
+.da-nav-mark i {
+  width: 3px;
+  background: var(--accent);
+  border-radius: 1px;
+  height: 45%;
+}
+.da-nav-mark i:nth-child(2) { height: 75%; }
+.da-nav-mark i:nth-child(3) { height: 55%; }
+.da-nav-mark i:last-child { height: 100%; }
+
+.da-nav-search-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 40px;
+  padding: 0 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font: 500 0.82rem var(--font-body);
+  cursor: pointer;
+  transition: var(--ease);
+}
+
+.da-nav-search-trigger:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.da-nav-search-trigger kbd {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  padding: 0.08rem 0.35rem;
+  border-radius: 4px;
+}
+
+.da-nav-dialog {
+  margin: min(15vh, 100px) auto;
+  width: min(500px, 92vw);
+  color: var(--text-primary);
+  background: transparent;
+  border: 0;
+}
+.da-nav-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.75);
+}
+
+.da-nav-search-panel {
+  padding: 0.5rem;
+  border-radius: var(--r-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-md);
+}
+
+.da-nav-search-input {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.45rem 0.65rem 0.7rem;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+.da-nav-search-input input {
+  min-width: 0;
+  flex: 1;
+  padding: 0.35rem 0;
+  color: var(--text-primary);
+  background: none;
+  border: 0;
+  font: inherit;
+  outline: none;
+}
+
+.da-nav-search-input button {
+  background: transparent;
+  border: 0;
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.da-nav-search-results {
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  max-height: 55vh;
+  overflow: auto;
+}
+
+.da-nav-search-results li {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.6rem 0.7rem;
+  cursor: pointer;
+  border-radius: 5px;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.da-nav-search-results [aria-selected=true] {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+.da-nav-empty {
+  padding: 1rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+/* Floating quick-jump dock for BubbleMenu */
+.da-bubble-dock .bubble-menu {
+  top: auto;
+  bottom: 1.5rem;
+  left: auto;
+  right: 1.5rem;
+  width: auto;
+  padding: 0;
+  justify-content: flex-end;
+}
+
+.da-bubble-dock .bubble.toggle-bubble {
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+}
+
+@media (max-width: 640px) {
+  .da-nav-shell {
+    padding: 0.35rem 0.75rem;
+  }
+  .da-nav-search-trigger kbd,
+  .da-nav-search-trigger span {
+    display: none;
+  }
+}

@@ -1,7 +1,10 @@
+import { lazy, Suspense } from 'react';
+import { GenericPageSkeleton } from './components/SkeletonLoaders';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import WorkspaceDock from './components/WorkspaceDock';
 import ProtectedRoute from './components/ProtectedRoute';
 import Home from './pages/Home';
 import Login from './pages/Login';
@@ -9,18 +12,20 @@ import Register from './pages/Register';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import OAuthCallback from './pages/OAuthCallback';
-import Dashboard from './pages/Dashboard';
-import Profile from './pages/Profile';
-import CPTracker from './pages/CPTracker';
-import GitHubTracker from './pages/GitHubTracker';
-import RepoVisualizer from './pages/RepoVisualizer';
-import PracticeReview from './pages/PracticeReview';
-import ManageAccount from './pages/ManageAccount';
-import PublicProfile from './pages/PublicProfile';
+const DashboardExperience = lazy(() => import('./pages/DashboardExperience'));
+const Profile = lazy(() => import('./pages/Profile'));
+const CPTracker = lazy(() => import('./pages/CPTracker'));
+const GitHubTracker = lazy(() => import('./pages/GitHubTracker'));
+const RepoVisualizer = lazy(() => import('./pages/RepoVisualizer'));
+const PracticeReview = lazy(() => import('./pages/PracticeReview'));
+const ManageAccount = lazy(() => import('./pages/ManageAccount'));
+const PublicProfile = lazy(() => import('./pages/PublicProfile'));
 import NotFound from './pages/NotFound';
-import Contests from './pages/Contests';
-import Journal from './pages/Journal';
+const Contests = lazy(() => import('./pages/Contests'));
+const Journal = lazy(() => import('./pages/Journal'));
 import './App.css';
+import './styles/workspace.css';
+import './styles/pointer.css';
 
 function App() {
   return (
@@ -29,8 +34,11 @@ function App() {
         <div className="app">
           <Navbar />
           <main className="main-content">
+            <Suspense fallback={<GenericPageSkeleton />}>
             <Routes>
               <Route path="/" element={<Home />} />
+              <Route path="/preview/temple" element={<DashboardExperience preview />} />
+              <Route path="/preview/workspace" element={<DashboardExperience preview />} />
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
               <Route path="/forgotpassword" element={<ForgotPassword />} />
@@ -40,7 +48,7 @@ function App() {
                 path="/dashboard"
                 element={
                   <ProtectedRoute>
-                    <Dashboard />
+                    <DashboardExperience />
                   </ProtectedRoute>
                 }
               />
@@ -103,8 +111,10 @@ function App() {
               />
               <Route path="*" element={<NotFound />} />
             </Routes>
+            </Suspense>
           </main>
           <Footer />
+          <WorkspaceDock />
         </div>
       </AuthProvider>
     </Router>

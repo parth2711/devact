@@ -1,0 +1,36 @@
+@media (pointer: fine) and (forced-colors: none) {
+  html,
+  body {
+    cursor: url('/devact-arrow.svg') 2 2, auto;
+  }
+
+  a[href],
+  button:not(:disabled):not(.da-dock-grip),
+  select,
+  summary,
+  [role='button'],
+  [role='option'],
+  [role='radio'],
+  [data-cursor],
+  label[for] {
+    cursor: url('/devact-hand.svg') 8 3, pointer;
+  }
+
+  .da-dock-grip,
+  .option-wheel {
+    cursor: grab;
+  }
+
+  .is-dragging,
+  .is-dragging *,
+  .option-wheel--dragging,
+  .option-wheel--dragging * {
+    cursor: grabbing !important;
+  }
+
+  input:not([type='range']):not([type='checkbox']):not([type='radio']),
+  textarea,
+  [contenteditable='true'] {
+    cursor: text;
+  }
+}

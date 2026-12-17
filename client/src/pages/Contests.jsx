@@ -1,11 +1,14 @@
 import { useState, useEffect } from 'react';
 import API from '../api/axios';
 import { ContestsSkeleton } from '../components/SkeletonLoaders';
-import { Calendar, ExternalLink, Clock, Trophy } from 'lucide-react';
+import { Calendar, Clock, Trophy } from 'lucide-react';
+import RubberSegment from '../components/reactbits/RubberSegment';
+import AnimatedList from '../components/reactbits/AnimatedList';
+import SplitText from '../components/reactbits/SplitText';
 
-const PLATFORM_COLORS = {
-  codeforces: { bg: 'rgba(30,120,255,0.12)', border: 'rgba(30,120,255,0.35)', text: '#3b82f6', label: 'Codeforces' },
-  leetcode:   { bg: 'rgba(255,161,22,0.12)',  border: 'rgba(255,161,22,0.35)',  text: '#f59e0b', label: 'LeetCode'   },
+const PLATFORM_LABELS = {
+  codeforces: { color: '#60a5fa', label: 'Codeforces' },
+  leetcode: { color: '#eab308', label: 'LeetCode' },
 };
 
 function formatDuration(seconds) {
@@ -19,16 +22,16 @@ function formatDuration(seconds) {
 function formatCountdown(startTime) {
   const diff = new Date(startTime) - Date.now();
   if (diff <= 0) return 'Starting now';
-  const days    = Math.floor(diff / 86400000);
-  const hours   = Math.floor((diff % 86400000) / 3600000);
+  const days = Math.floor(diff / 86400000);
+  const hours = Math.floor((diff % 86400000) / 3600000);
   const minutes = Math.floor((diff % 3600000) / 60000);
-  if (days > 0)  return `in ${days}d ${hours}h`;
-  if (hours > 0) return `in ${hours}h ${minutes}m`;
-  return `in ${minutes}m`;
+  if (days > 0) return `Starts in ${days}d ${hours}h`;
+  if (hours > 0) return `Starts in ${hours}h ${minutes}m`;
+  return `Starts in ${minutes}m`;
 }
 
-function ContestCard({ contest }) {
-  const style = PLATFORM_COLORS[contest.platform] || PLATFORM_COLORS.codeforces;
+function ContestRow({ contest }) {
+  const platform = PLATFORM_LABELS[contest.platform] || PLATFORM_LABELS.codeforces;
   const startDate = new Date(contest.startTime);
   const [countdown, setCountdown] = useState(formatCountdown(contest.startTime));
 
@@ -38,71 +41,38 @@ function ContestCard({ contest }) {
   }, [contest.startTime]);
 
   return (
-    <div style={{
-      background: 'var(--bg-card)',
-      border: `1px solid var(--border-color)`,
-      borderLeft: `3px solid ${style.text}`,
-      borderRadius: '12px',
-      padding: '1.25rem 1.5rem',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: '1rem',
-      flexWrap: 'wrap',
-      transition: 'all 0.2s',
-    }}>
-      <div style={{ flex: 1, minWidth: '200px' }}>
-        {/* Platform badge */}
-        <span style={{
-          fontSize: '0.68rem',
-          fontWeight: 700,
-          textTransform: 'uppercase',
-          letterSpacing: '0.5px',
-          color: style.text,
-          background: style.bg,
-          border: `1px solid ${style.border}`,
-          borderRadius: '20px',
-          padding: '0.15rem 0.6rem',
-          marginBottom: '0.5rem',
-          display: 'inline-block',
-        }}>
-          {style.label}
-        </span>
-
-        <div style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-primary)', marginBottom: '0.4rem', lineHeight: 1.3 }}>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', width: '100%', padding: '0.25rem 0' }}>
+      <div style={{ flex: 1, minWidth: '220px' }}>
+        <div style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-primary)', marginBottom: '0.35rem', lineHeight: 1.35 }}>
           {contest.name}
         </div>
 
-        <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-          <span style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+        <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', fontSize: '0.8rem', color: 'var(--text-muted)', alignItems: 'center' }}>
+          <span style={{ color: platform.color, fontWeight: 600 }}>{platform.label}</span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
             <Calendar size={13} />
-            {startDate.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
-            {' · '}
+            {startDate.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} at{' '}
             {startDate.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
           </span>
-          <span style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
             <Clock size={13} />
             {formatDuration(contest.durationSeconds)}
           </span>
         </div>
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.5rem', flexShrink: 0 }}>
-        <span style={{
-          fontSize: '0.85rem',
-          fontWeight: 700,
-          color: 'var(--accent-primary)',
-        }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexShrink: 0 }}>
+        <span style={{ fontSize: '0.82rem', fontWeight: 500, color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)' }}>
           {countdown}
         </span>
         <a
           href={contest.registerUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="btn btn-primary btn-sm"
-          style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.8rem', padding: '0.4rem 1rem' }}
+          className="btn btn-secondary btn-sm"
+          onClick={(e) => e.stopPropagation()}
         >
-          Register <ExternalLink size={12} />
+          Register
         </a>
       </div>
     </div>
@@ -111,66 +81,76 @@ function ContestCard({ contest }) {
 
 function Contests() {
   const [contests, setContests] = useState([]);
-  const [loading, setLoading]   = useState(true);
-  const [filter, setFilter]     = useState('all');
+  const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState('all');
 
   useEffect(() => {
     API.get('/contests')
       .then((r) => setContests(r.data))
-      .catch(() => {})
+      .catch(() => null)
       .finally(() => setLoading(false));
   }, []);
 
   const filtered = filter === 'all' ? contests : contests.filter((c) => c.platform === filter);
 
   return (
-    <div className="page" style={{ maxWidth: '760px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.75rem', flexWrap: 'wrap', gap: '1rem' }}>
+    <div className="page" style={{ maxWidth: '820px' }}>
+      <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: '1.75rem', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
-          <h2 className="page-title" style={{ marginBottom: '0.25rem' }}>Contest Calendar</h2>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>Upcoming contests from Codeforces &amp; LeetCode</p>
+          <SplitText
+            text="Contest Calendar"
+            tag="h1"
+            className="page-title"
+            trigger="load"
+            splitType="words"
+            duration={0.4}
+            delay={18}
+            from={{ opacity: 0.15, y: 12 }}
+            textAlign="left"
+            mask
+          />
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '0.25rem' }}>Upcoming scheduled rounds on Codeforces and LeetCode</p>
         </div>
 
-        {/* Filter tabs */}
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
-          {['all', 'codeforces', 'leetcode'].map((f) => (
-            <button
-              key={f}
-              onClick={() => setFilter(f)}
-              style={{
-                background: filter === f ? 'var(--accent-primary)' : 'var(--bg-card)',
-                color: filter === f ? '#fff' : 'var(--text-secondary)',
-                border: `1px solid ${filter === f ? 'var(--accent-primary)' : 'var(--border-color)'}`,
-                borderRadius: '20px',
-                padding: '0.35rem 0.9rem',
-                fontSize: '0.8rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-                textTransform: 'capitalize',
-                transition: 'all 0.2s',
-              }}
-            >
-              {f}
-            </button>
-          ))}
-        </div>
+        <RubberSegment
+          ariaLabel="Filter contests by platform"
+          value={filter}
+          onChange={setFilter}
+          size="sm"
+          items={[
+            { value: 'all', label: 'All' },
+            { value: 'codeforces', label: 'Codeforces' },
+            { value: 'leetcode', label: 'LeetCode' },
+          ]}
+        />
       </div>
 
       {loading && <ContestsSkeleton />}
 
       {!loading && filtered.length === 0 && (
         <div className="empty-state">
-          <Trophy size={40} style={{ color: 'var(--accent-primary)', marginBottom: '1rem' }} />
-          <h3>No upcoming contests found</h3>
-          <p style={{ color: 'var(--text-muted)' }}>Check back soon. Contests are usually announced a few days in advance.</p>
+          <Trophy size={36} style={{ color: 'var(--accent)', marginBottom: '0.85rem' }} />
+          <h3>No upcoming contests scheduled</h3>
+          <p>Upcoming rounds will appear here as soon as they are published by Codeforces or LeetCode.</p>
         </div>
       )}
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-        {filtered.map((c) => (
-          <ContestCard key={`${c.platform}-${c.id}`} contest={c} />
-        ))}
-      </div>
+      {!loading && filtered.length > 0 && (
+        <AnimatedList
+          items={filtered.map((c) => ({ ...c, id: `${c.platform}-${c.id}` }))}
+          animation="slide"
+          theme="dark"
+          width="100%"
+          maxHeight={580}
+          frame
+          showGradients={false}
+          accentColor="#3b82f6"
+          onItemSelect={(c) => {
+            if (c?.registerUrl) window.open(c.registerUrl, '_blank', 'noopener,noreferrer');
+          }}
+          renderItem={(c) => <ContestRow contest={c} />}
+        />
+      )}
     </div>
   );
 }

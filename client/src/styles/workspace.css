@@ -1,0 +1,22 @@
+@font-face { font-family: Onest; font-style: normal; font-weight: 300; font-display: swap; src: url('/atlas/onest-300.woff2') format('woff2'); }
+@font-face { font-family: Onest; font-style: normal; font-weight: 400; font-display: swap; src: url('/atlas/onest-400.woff2') format('woff2'); }
+@font-face { font-family: Onest; font-style: normal; font-weight: 500 600; font-display: swap; src: url('/atlas/onest-500.woff2') format('woff2'); }
+@font-face { font-family: Onest; font-style: normal; font-weight: 650 900; font-display: swap; src: url('/atlas/onest-700.woff2') format('woff2'); }
+@font-face { font-family: Lexend; src: url('/atlas/lexend-latin.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+
+:root {
+  --font-heading: Lexend, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-body: Onest, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', monospace;
+}
+
+.app :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

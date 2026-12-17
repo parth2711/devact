@@ -1,0 +1,34 @@
+.glass-selector {
+  display: inline-grid;
+  grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+  padding: 2px;
+  background: var(--bg-base);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  color: var(--text-secondary);
+}
+
+.glass-selector button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.7rem;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  font: 500 0.78rem var(--font-body);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.glass-selector button[aria-pressed=true] {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+.glass-selector button:hover:not([aria-pressed=true]) {
+  color: var(--text-primary);
+}
