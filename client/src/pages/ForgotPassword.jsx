@@ -28,7 +28,7 @@ function ForgotPassword() {
     <div className="page auth-page">
       <div className="auth-card">
         <h2>Forgot Password</h2>
-        <p style={{ color: '#64748b', marginBottom: '1.5rem', textAlign: 'center' }}>
+        <p style={{ color: 'var(--text-secondary)', marginBottom: '1.5rem', textAlign: 'center', fontSize: '0.9rem' }}>
           Enter your email address to receive a password reset link.
         </p>
         

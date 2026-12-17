@@ -1,16 +1,20 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Flame, Copy, Check, Github, ExternalLink } from 'lucide-react';
+import { Flame, Copy, Check, Github } from 'lucide-react';
 import { PublicProfileSkeleton } from '../components/SkeletonLoaders';
+import Counter from '../components/reactbits/Counter';
+import SpecularButton from '../components/reactbits/SpecularButton';
+import BorderGlow from '../components/reactbits/BorderGlow';
+import SplitText from '../components/reactbits/SplitText';
 
 const CF_RANK_COLORS = {
-  legendary: '#ff0000', grandmaster: '#ff3333', master: '#ff8c00',
-  candidate: '#aa00aa', expert: '#0000ff', specialist: '#03a89e',
-  pupil: '#008000', newbie: '#808080',
+  legendary: '#ef4444', grandmaster: '#f87171', master: '#fb923c',
+  candidate: '#c084fc', expert: '#60a5fa', specialist: '#2dd4bf',
+  pupil: '#4ade80', newbie: '#a1a1aa',
 };
 function cfColor(rank = '') {
   const key = Object.keys(CF_RANK_COLORS).find(k => rank.toLowerCase().includes(k));
-  return key ? CF_RANK_COLORS[key] : '#808080';
+  return key ? CF_RANK_COLORS[key] : '#a1a1aa';
 }
 
 const LANG_COLORS = {
@@ -19,45 +23,36 @@ const LANG_COLORS = {
   Ruby: '#701516', Swift: '#F05138', Kotlin: '#A97BFF',
   HTML: '#e34c26', CSS: '#563d7c', 'C#': '#178600', C: '#555555',
 };
-function langColor(lang) { return LANG_COLORS[lang] || '#8b5cf6'; }
+function langColor(lang) { return LANG_COLORS[lang] || '#60a5fa'; }
 
-function StatPill({ value, label, color }) {
+function Section({ title, children }) {
   return (
-    <div style={{
-      background: 'var(--bg-card)', border: '1px solid var(--border)',
-      borderRadius: '10px', padding: '0.9rem 1.1rem', textAlign: 'center', minWidth: '76px',
-    }}>
-      <div style={{ fontFamily: 'var(--font-heading)', fontSize: '1.5rem', fontWeight: 800, color: color || 'var(--text-primary)', lineHeight: 1 }}>{value}</div>
-      <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)', marginTop: '0.25rem', textTransform: 'uppercase', letterSpacing: '0.4px' }}>{label}</div>
-    </div>
-  );
-}
-
-function Card({ title, children }) {
-  return (
-    <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: '12px', padding: '1.25rem 1.5rem', marginBottom: '0.85rem' }}>
-      {title && <p style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '1rem' }}>{title}</p>}
+    <section style={{ padding: '1.5rem 0', borderTop: '1px solid var(--border)' }}>
+      {title && (
+        <h2 style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '1rem' }}>
+          {title}
+        </h2>
+      )}
       {children}
-    </div>
+    </section>
   );
 }
 
 export default function PublicProfile() {
   const { username } = useParams();
-  const [profile,   setProfile]   = useState(null);
-  const [loading,   setLoading]   = useState(true);
+  const [profile, setProfile] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [isPrivate, setIsPrivate] = useState(false);
-  const [notFound,  setNotFound]  = useState(false);
-  const [copied,    setCopied]    = useState(false);
+  const [notFound, setNotFound] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    const base = import.meta.env.DEV ? 'http://localhost:5000' : '';
-    fetch(`${base}/api/u/${username}`)
+    fetch(`/api/u/${username}`)
       .then(async r => {
         const d = await r.json();
-        if (r.status === 404)      setNotFound(true);
+        if (r.status === 404) setNotFound(true);
         else if (r.status === 403) setIsPrivate(true);
-        else                       setProfile(d);
+        else setProfile(d);
       })
       .catch(() => setNotFound(true))
       .finally(() => setLoading(false));
@@ -71,227 +66,233 @@ export default function PublicProfile() {
 
   if (loading) return <PublicProfileSkeleton />;
 
-  if (notFound) return (
-    <div className="page auth-page" style={{ flexDirection: 'column', gap: '1rem' }}>
-      <h2>User not found</h2>
-      <p style={{ color: 'var(--text-muted)' }}>No one by the name <strong>@{username}</strong> here.</p>
-      <Link to="/" className="btn btn-primary">Go Home</Link>
-    </div>
-  );
+  if (notFound) {
+    return (
+      <div className="page auth-page" style={{ flexDirection: 'column', gap: '1rem', textAlign: 'center' }}>
+        <h2>This developer profile was not found</h2>
+        <p style={{ color: 'var(--text-secondary)' }}>No public account is registered under <strong>@{username}</strong>.</p>
+        <Link to="/" className="btn btn-primary">Return to home page</Link>
+      </div>
+    );
+  }
 
-  if (isPrivate) return (
-    <div className="page auth-page" style={{ flexDirection: 'column', gap: '1rem' }}>
-      <h2>Private Profile</h2>
-      <p style={{ color: 'var(--text-muted)' }}><strong>@{username}</strong> keeps this private.</p>
-      <Link to="/" className="btn btn-primary">Go Home</Link>
-    </div>
-  );
+  if (isPrivate) {
+    return (
+      <div className="page auth-page" style={{ flexDirection: 'column', gap: '1rem', textAlign: 'center' }}>
+        <h2>This profile is set to private</h2>
+        <p style={{ color: 'var(--text-secondary)' }}>The owner of <strong>@{username}</strong> has restricted public access.</p>
+        <Link to="/" className="btn btn-primary">Return to home page</Link>
+      </div>
+    );
+  }
 
   const { github, codeforces, leetcode, wakatime, stackoverflow, packages, streak } = profile;
 
   return (
-    <div className="page" style={{ maxWidth: '660px' }}>
-
-      {/* ── Header ── */}
-      <Card>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
+    <div className="page" style={{ maxWidth: '720px' }}>
+      <BorderGlow borderRadius={10} glowIntensity={0.35} fillOpacity={0.08}>
+        <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', padding: '1.25rem 1.35rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
             {profile.avatar
-              ? <img src={profile.avatar} alt={profile.name} style={{ width: 56, height: 56, borderRadius: '50%', border: '2px solid var(--border)' }} />
-              : <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.4rem', fontWeight: 700, color: '#000' }}>{profile.name?.[0]?.toUpperCase()}</div>
+              ? <img src={profile.avatar} alt={profile.name} style={{ width: 56, height: 56, borderRadius: '8px', border: '1px solid var(--border-strong)' }} />
+              : <div style={{ width: 56, height: 56, borderRadius: '8px', background: 'var(--bg-elevated)', border: '1px solid var(--border-strong)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.35rem', fontWeight: 600, color: 'var(--text-primary)' }}>{profile.name?.[0]?.toUpperCase()}</div>
             }
             <div>
-              <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.3rem', fontWeight: 700, margin: 0, marginBottom: '0.1rem' }}>{profile.name}</h2>
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.82rem', margin: 0 }}>@{profile.username}</p>
+              <SplitText text={profile.name} tag="h1" trigger="load" splitType="words" duration={0.4} delay={18} from={{ opacity: 0.15, y: 12 }} textAlign="left" mask />
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: '0.1rem 0 0' }}>@{profile.username}</p>
               {github?.username && (
-                <a href={`https://github.com/${github.username}`} target="_blank" rel="noreferrer"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.25rem', textDecoration: 'none' }}>
+                <a
+                  href={`https://github.com/${github.username}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}
+                >
                   <Github size={12} /> {github.username}
                 </a>
               )}
             </div>
           </div>
-          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-            <a href="https://devact.vercel.app" target="_blank" rel="noreferrer"
-              style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textDecoration: 'none', padding: '0.3rem 0.65rem', border: '1px solid var(--border)', borderRadius: 'var(--r-pill)' }}>
-              DevAct
-            </a>
-            <button onClick={share} style={{
-              display: 'flex', alignItems: 'center', gap: '0.35rem',
-              background: copied ? 'rgba(63,185,80,0.1)' : 'var(--bg-surface)',
-              border: `1px solid ${copied ? 'rgba(63,185,80,0.4)' : 'var(--border)'}`,
-              borderRadius: 'var(--r-pill)', padding: '0.3rem 0.8rem',
-              cursor: 'pointer', fontSize: '0.75rem',
-              color: copied ? 'var(--success)' : 'var(--text-secondary)',
-              transition: 'var(--ease)',
-            }}>
-              {copied ? <Check size={12} /> : <Copy size={12} />}
-              {copied ? 'Copied!' : 'Share'}
-            </button>
-          </div>
-        </div>
-      </Card>
+          <SpecularButton type="button" size="sm" onClick={share}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+              {copied ? <Check size={13} /> : <Copy size={13} />}
+              {copied ? 'Link copied' : 'Copy profile link'}
+            </span>
+          </SpecularButton>
+        </header>
+      </BorderGlow>
 
-      {/* ── Stats row ── */}
       {(github || codeforces || leetcode || wakatime) && (
-        <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', marginBottom: '0.85rem' }}>
-          {github && <>
-            <StatPill value={github.repos}      label="Repos"     />
-            <StatPill value={github.totalStars} label="Stars"     />
-            <StatPill value={github.followers}  label="Followers" />
-          </>}
-          {codeforces && <StatPill value={codeforces.rating} label={codeforces.rank || 'CF Rating'} color={cfColor(codeforces.rank)} />}
-          {leetcode   && <StatPill value={leetcode.totalSolved} label="LC Solved" color="var(--warning)" />}
-          {wakatime?.totalSeconds > 0 && <StatPill value={`${Math.round(wakatime.totalSeconds / 3600)}h`} label="Coded/wk" color="var(--accent)" />}
+        <div className="metric-strip" style={{ marginTop: '1.25rem' }}>
+          {github && (
+            <>
+              <div className="metric-cell">
+                <span className="stat-value"><Counter value={github.repos || 0} fontSize={26} fontWeight={600} color="#fafafa" /></span>
+                <span className="stat-label">Repositories</span>
+              </div>
+              <div className="metric-cell">
+                <span className="stat-value"><Counter value={github.totalStars || 0} fontSize={26} fontWeight={600} color="#fafafa" /></span>
+                <span className="stat-label">Stars</span>
+              </div>
+              <div className="metric-cell">
+                <span className="stat-value"><Counter value={github.followers || 0} fontSize={26} fontWeight={600} color="#fafafa" /></span>
+                <span className="stat-label">Followers</span>
+              </div>
+            </>
+          )}
+          {codeforces && (
+            <div className="metric-cell">
+              <span className="stat-value"><Counter value={codeforces.rating || 0} fontSize={26} fontWeight={600} color={cfColor(codeforces.rank)} /></span>
+              <span className="stat-label">{codeforces.rank || 'Codeforces'}</span>
+            </div>
+          )}
+          {leetcode && (
+            <div className="metric-cell">
+              <span className="stat-value"><Counter value={leetcode.totalSolved || 0} fontSize={26} fontWeight={600} color="#fafafa" /></span>
+              <span className="stat-label">LeetCode solved</span>
+            </div>
+          )}
+          {wakatime?.totalSeconds > 0 && (
+            <div className="metric-cell">
+              <span className="stat-value">{Math.round(wakatime.totalSeconds / 3600)}h</span>
+              <span className="stat-label">Weekly coding time</span>
+            </div>
+          )}
         </div>
       )}
 
-      {/* ── Streak ── */}
       {streak && (
-        <Card title="Coding Streak">
-          <div style={{ display: 'flex', gap: '2rem' }}>
+        <Section title="Coding streak">
+          <div style={{ display: 'flex', gap: '2.5rem', flexWrap: 'wrap' }}>
             {[
-              ['Current', streak.currentStreak, streak.currentStreak > 0 ? '#f97316' : 'var(--text-muted)'],
-              ['Best', streak.longestStreak, 'var(--text-secondary)'],
-              ['Active Days', streak.totalActiveDays, 'var(--text-secondary)'],
+              ['Current streak', streak.currentStreak, streak.currentStreak > 0 ? '#f97316' : '#a1a1aa'],
+              ['Best streak', streak.longestStreak, '#fafafa'],
+              ['Active days', streak.totalActiveDays, '#fafafa'],
             ].map(([label, val, color]) => (
-              <div key={label} style={{ textAlign: 'center' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', justifyContent: 'center' }}>
-                  <span style={{ fontFamily: 'var(--font-heading)', fontSize: '1.8rem', fontWeight: 800, color, lineHeight: 1 }}>{val}</span>
-                  {label === 'Current' && val > 0 && <Flame size={18} style={{ color: '#f97316' }} />}
+              <div key={label}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                  <Counter value={val || 0} fontSize={26} fontWeight={600} color={color} />
+                  {label === 'Current streak' && val > 0 && <Flame size={16} style={{ color: '#f97316' }} />}
                 </div>
-                <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.4px', marginTop: '0.2rem' }}>{label}</div>
+                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>{label}</div>
               </div>
             ))}
           </div>
-        </Card>
+        </Section>
       )}
 
-      {/* ── LeetCode ── */}
       {leetcode && (
-        <Card title="LeetCode">
+        <Section title="LeetCode breakdown">
           <div style={{ display: 'flex', alignItems: 'center', gap: '2rem', flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', gap: '1.5rem' }}>
+            <div style={{ display: 'flex', gap: '2rem' }}>
               {[['Easy', leetcode.easy, 'var(--success)'], ['Medium', leetcode.medium, 'var(--warning)'], ['Hard', leetcode.hard, 'var(--error)']].map(([d, v, c]) => (
-                <div key={d} style={{ textAlign: 'center' }}>
-                  <div style={{ fontFamily: 'var(--font-heading)', fontSize: '1.4rem', fontWeight: 800, color: c }}>{v}</div>
-                  <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>{d}</div>
+                <div key={d}>
+                  <div style={{ fontFamily: 'var(--font-heading)', fontSize: '1.35rem', fontWeight: 600, color: c }}>{v}</div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{d}</div>
                 </div>
               ))}
             </div>
             {leetcode.ranking > 0 && (
-              <div style={{ marginLeft: 'auto', color: 'var(--text-muted)', fontSize: '0.82rem' }}>
-                Rank <strong style={{ color: 'var(--text-primary)' }}>#{leetcode.ranking.toLocaleString()}</strong>
+              <div style={{ marginLeft: 'auto', color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
+                Global rank <strong style={{ color: 'var(--text-primary)' }}>#{leetcode.ranking.toLocaleString()}</strong>
               </div>
             )}
           </div>
-        </Card>
+        </Section>
       )}
 
-      {/* ── Codeforces ── */}
       {codeforces && (
-        <Card title="Codeforces">
-          <div style={{ display: 'flex', gap: '2rem', alignItems: 'center' }}>
+        <Section title="Codeforces">
+          <div style={{ display: 'flex', gap: '2.5rem', alignItems: 'baseline' }}>
             <div>
-              <div style={{ fontFamily: 'var(--font-heading)', fontSize: '2rem', fontWeight: 800, color: cfColor(codeforces.rank), lineHeight: 1 }}>{codeforces.rating}</div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.2rem', textTransform: 'capitalize' }}>{codeforces.rank}</div>
+              <div style={{ fontFamily: 'var(--font-heading)', fontSize: '1.65rem', fontWeight: 600, color: cfColor(codeforces.rank), lineHeight: 1 }}>{codeforces.rating}</div>
+              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.25rem', textTransform: 'capitalize' }}>{codeforces.rank}</div>
             </div>
-            <div style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>
-              Peak <strong style={{ color: 'var(--text-primary)' }}>{codeforces.maxRating}</strong>
+            <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
+              Peak rating <strong style={{ color: 'var(--text-primary)' }}>{codeforces.maxRating}</strong>
             </div>
           </div>
-        </Card>
+        </Section>
       )}
 
-      {/* ── Languages ── */}
       {github?.topLanguages?.length > 0 && (
-        <Card title="Top Languages">
+        <Section title="Primary languages">
           <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
             {github.topLanguages.map(lang => (
-              <span key={lang} style={{
-                display: 'inline-flex', alignItems: 'center', gap: '0.35rem',
-                background: 'var(--bg-surface)', border: '1px solid var(--border)',
-                borderRadius: 'var(--r-pill)', padding: '0.25rem 0.7rem', fontSize: '0.78rem',
-              }}>
-                <span style={{ width: 8, height: 8, borderRadius: '50%', background: langColor(lang), flexShrink: 0 }} />
+              <span key={lang} className="badge" style={{ gap: '0.4rem' }}>
+                <span style={{ width: 8, height: 8, borderRadius: '2px', background: langColor(lang), flexShrink: 0 }} />
                 {lang}
               </span>
             ))}
           </div>
-        </Card>
+        </Section>
       )}
 
-      {/* ── WakaTime ── */}
       {wakatime?.totalSeconds > 0 && (
-        <Card title="WakaTime · This Week">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+        <Section title="WakaTime (past 7 days)">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
             {wakatime.languages?.slice(0, 6).map(lang => (
               <div key={lang.name}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', marginBottom: '0.2rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', marginBottom: '0.25rem' }}>
                   <span style={{ color: 'var(--text-secondary)' }}>{lang.name}</span>
-                  <span style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', fontSize: '0.73rem' }}>{lang.percent}% · {Math.round(lang.total_seconds / 3600)}h</span>
+                  <span style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', fontSize: '0.76rem' }}>
+                    {lang.percent}% ({Math.round(lang.total_seconds / 3600)}h)
+                  </span>
                 </div>
-                <div style={{ height: '3px', background: 'var(--border)', borderRadius: '2px' }}>
+                <div style={{ height: '4px', background: 'var(--border)', borderRadius: '2px' }}>
                   <div style={{ width: `${lang.percent}%`, height: '100%', background: 'var(--accent)', borderRadius: '2px' }} />
                 </div>
               </div>
             ))}
           </div>
-        </Card>
+        </Section>
       )}
 
-      {/* ── Stack Overflow ── */}
       {stackoverflow?.reputation > 0 && (
-        <Card title="Stack Overflow">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap' }}>
+        <Section title="Stack Overflow">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '2rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
             <div>
-              <div style={{ fontFamily: 'var(--font-heading)', fontSize: '1.8rem', fontWeight: 800, color: '#f58025', lineHeight: 1 }}>{stackoverflow.reputation.toLocaleString()}</div>
-              <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.4px', marginTop: '0.2rem' }}>Reputation</div>
+              <div style={{ fontFamily: 'var(--font-heading)', fontSize: '1.6rem', fontWeight: 600, color: '#fb923c', lineHeight: 1 }}>{stackoverflow.reputation.toLocaleString()}</div>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>Reputation</div>
             </div>
-            <div style={{ display: 'flex', gap: '0.6rem' }}>
-              {stackoverflow.badges.gold   > 0 && <span style={{ color: '#f1b600', fontWeight: 700, fontSize: '0.875rem' }}>● {stackoverflow.badges.gold}</span>}
-              {stackoverflow.badges.silver > 0 && <span style={{ color: '#b4b8bc', fontWeight: 700, fontSize: '0.875rem' }}>● {stackoverflow.badges.silver}</span>}
-              {stackoverflow.badges.bronze > 0 && <span style={{ color: '#d1a684', fontWeight: 700, fontSize: '0.875rem' }}>● {stackoverflow.badges.bronze}</span>}
+            <div style={{ display: 'flex', gap: '1rem', fontSize: '0.85rem' }}>
+              {stackoverflow.badges.gold > 0 && <span style={{ color: '#eab308', fontWeight: 600 }}>{stackoverflow.badges.gold} gold</span>}
+              {stackoverflow.badges.silver > 0 && <span style={{ color: '#a1a1aa', fontWeight: 600 }}>{stackoverflow.badges.silver} silver</span>}
+              {stackoverflow.badges.bronze > 0 && <span style={{ color: '#d97706', fontWeight: 600 }}>{stackoverflow.badges.bronze} bronze</span>}
             </div>
           </div>
           {stackoverflow.topAnswers?.length > 0 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', marginTop: '0.85rem', paddingTop: '0.85rem', borderTop: '1px solid var(--border)' }}>
+            <div className="structured-list">
               {stackoverflow.topAnswers.map((ans, i) => (
-                <a key={i} href={ans.link} target="_blank" rel="noreferrer"
-                  style={{ fontSize: '0.8rem', color: 'var(--accent-blue)', display: 'flex', gap: '0.4rem', alignItems: 'flex-start', textDecoration: 'none' }}>
-                  <span style={{ color: 'var(--success)', fontWeight: 700, flexShrink: 0 }}>+{ans.score}</span>
-                  <span>{ans.title}</span>
+                <a key={i} href={ans.link} target="_blank" rel="noreferrer" className="structured-row" style={{ fontSize: '0.84rem' }}>
+                  <span style={{ color: 'var(--text-secondary)' }}>{ans.title}</span>
+                  <span style={{ color: 'var(--success)', fontWeight: 600, fontFamily: 'var(--font-mono)' }}>+{ans.score}</span>
                 </a>
               ))}
             </div>
           )}
-        </Card>
+        </Section>
       )}
 
-      {/* ── Packages ── */}
       {(packages?.npm?.length > 0 || packages?.pypi?.length > 0) && (
-        <Card title="Open Source Packages">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-            {[...(packages.npm || []).map(p => ({ ...p, platform: 'npm' })), ...(packages.pypi || []).map(p => ({ ...p, platform: 'pypi' }))].map(pkg => (
-              <div key={`${pkg.platform}-${pkg.name}`} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <span style={{ fontSize: '0.62rem', padding: '0.1rem 0.4rem', borderRadius: '4px', background: pkg.platform === 'npm' ? '#cb3837' : '#3776ab', color: 'white', fontWeight: 700 }}>{pkg.platform}</span>
-                  <span style={{ fontSize: '0.875rem', fontWeight: 600 }}>{pkg.name}</span>
+        <Section title="Open source packages">
+          <div className="structured-list">
+            {[
+              ...(packages.npm || []).map(p => ({ ...p, platform: 'npm' })),
+              ...(packages.pypi || []).map(p => ({ ...p, platform: 'pypi' })),
+            ].map(pkg => (
+              <div key={`${pkg.platform}-${pkg.name}`} className="structured-row">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                  <span className="badge">{pkg.platform}</span>
+                  <span style={{ fontSize: '0.88rem', fontWeight: 500 }}>{pkg.name}</span>
                 </div>
-                <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>{pkg.weeklyDownloads.toLocaleString()}/wk</span>
+                <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+                  {pkg.weeklyDownloads.toLocaleString()} / week
+                </span>
               </div>
             ))}
           </div>
-        </Card>
+        </Section>
       )}
-
-      {/* ── Footer ── */}
-      <div style={{ textAlign: 'center', marginTop: '1.5rem', paddingBottom: '0.5rem' }}>
-        <a href="https://devact.vercel.app" target="_blank" rel="noreferrer"
-          style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textDecoration: 'none' }}>
-          tracked by <span style={{ color: 'var(--accent)', fontWeight: 700 }}>DevAct</span>
-        </a>
-      </div>
     </div>
   );
 }

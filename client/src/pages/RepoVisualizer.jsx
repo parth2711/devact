@@ -1,9 +1,16 @@
-import { useState, useEffect } from 'react';
+import RepositoryTree from '../components/RepositoryTree';
+import OptionWheel from '../components/reactbits/OptionWheel';
+import Counter from '../components/reactbits/Counter';
+import SpecularButton from '../components/reactbits/SpecularButton';
+import LatticeLoader from '../components/reactbits/LatticeLoader';
+import BorderGlow from '../components/reactbits/BorderGlow';
+import SplitText from '../components/reactbits/SplitText';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Link } from 'react-router-dom';
 import API from '../api/axios';
 import ReactMarkdown from 'react-markdown';
-import { Globe, Lock, FileText, Folder, Star, GitFork, Users, CircleAlert, Sparkles, XCircle } from 'lucide-react';
+import { Globe, Lock, Cpu } from 'lucide-react';
 import { RepoVisualizerSkeleton, RepoDetailSkeleton } from '../components/SkeletonLoaders';
 import {
   AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer,
@@ -26,73 +33,52 @@ function formatBytes(bytes) {
 }
 
 function getColor(lang) {
-  return LANG_COLORS[lang] || '#8b5cf6';
-}
-
-function FileTree({ tree }) {
-  if (!tree || tree.length === 0) return <p className="text-muted">no files found.</p>;
-
-  // build nested tree structure
-  const root = { name: 'root', type: 'dir', children: {} };
-  
-  tree.forEach(item => {
-    const parts = item.path.split('/');
-    let current = root;
-    for (let i = 0; i < parts.length; i++) {
-      const part = parts[i];
-      if (!current.children[part]) {
-        current.children[part] = {
-          name: part,
-          type: i === parts.length - 1 ? item.type : 'tree',
-          children: {}
-        };
-      }
-      current = current.children[part];
-    }
-  });
-
-  const renderNode = (node, depth = 0) => {
-    const entries = Object.values(node.children).sort((a, b) => {
-      if (a.type !== b.type) return a.type === 'tree' ? -1 : 1;
-      return a.name.localeCompare(b.name);
-    });
-
-    return (
-      <div key={node.name} style={{ marginLeft: depth > 0 ? '1.5rem' : '0' }}>
-        {entries.map(child => (
-          <div key={child.name} className="tree-node" style={{ display: 'flex', alignItems: 'center', marginBottom: '0.3rem' }}>
-            {child.type === 'tree' ? <Folder size={14} style={{ color: 'var(--text-secondary)' }} /> : <FileText size={14} style={{ color: 'var(--text-muted)' }} />}
-            <span style={{ 
-              fontSize: '0.85rem', 
-              marginLeft: '0.3rem', 
-              color: child.type === 'tree' ? 'var(--text-primary)' : 'var(--text-secondary)' 
-            }} className={child.type === 'tree' ? 'tree-folder' : 'tree-file'}>
-              {child.name}
-            </span>
-            {child.type === 'tree' && renderNode(child, depth + 1)}
-          </div>
-        ))}
-      </div>
-    );
-  };
-
-  return (
-    <div className="file-tree-container">
-      {renderNode(root)}
-    </div>
-  );
+  return LANG_COLORS[lang] || '#60a5fa';
 }
 
 function RepoVisualizer() {
   const { user } = useAuth();
   const [repos, setRepos] = useState([]);
   const [selectedRepo, setSelectedRepo] = useState(null);
+  const [wheelRevision, setWheelRevision] = useState(0);
   const [repoDetails, setRepoDetails] = useState(null);
   const [loading, setLoading] = useState(true);
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [generatingAI, setGeneratingAI] = useState(false);
   const [aiFeedback, setAiFeedback] = useState('');
   const [error, setError] = useState('');
+  const [detailsError, setDetailsError] = useState('');
+
+  const fetchRepos = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const res = await API.get('/repos');
+      setRepos(res.data);
+      if (res.data.length > 0) setSelectedRepo(res.data[0]);
+    } catch (err) {
+      const msg = err.response?.data?.message
+        || (!err.response ? 'Unable to reach the DevAct API server on port 5000. Ensure the backend server is running and try again.' : 'Failed to fetch repositories');
+      setError(msg);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const fetchRepoDetails = useCallback(async (repo) => {
+    setDetailsLoading(true);
+    setDetailsError('');
+    setAiFeedback('');
+    try {
+      const owner = user.githubUsername;
+      const res = await API.get(`/repos/${owner}/${repo.name}`);
+      setRepoDetails({ ...repo, ...res.data });
+    } catch (err) {
+      setDetailsError(err.response?.data?.message || 'Failed to load repository details');
+    } finally {
+      setDetailsLoading(false);
+    }
+  }, [user?.githubUsername]);
 
   useEffect(() => {
     if (!user?.githubUsername) {
@@ -100,37 +86,11 @@ function RepoVisualizer() {
       return;
     }
     fetchRepos();
-  }, [user]);
+  }, [user, fetchRepos]);
 
   useEffect(() => {
     if (selectedRepo) fetchRepoDetails(selectedRepo);
-  }, [selectedRepo]);
-
-  const fetchRepos = async () => {
-    try {
-      const res = await API.get('/repos');
-      setRepos(res.data);
-      if (res.data.length > 0) setSelectedRepo(res.data[0]);
-    } catch (err) {
-      setError('failed to fetch repositories');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchRepoDetails = async (repo) => {
-    setDetailsLoading(true);
-    setAiFeedback(''); // reset feedback on new repo
-    try {
-      const owner = user.githubUsername;
-      const res = await API.get(`/repos/${owner}/${repo.name}`);
-      setRepoDetails({ ...repo, ...res.data });
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setDetailsLoading(false);
-    }
-  };
+  }, [selectedRepo, fetchRepoDetails]);
 
   const generateAIFeedback = async () => {
     setGeneratingAI(true);
@@ -139,12 +99,18 @@ function RepoVisualizer() {
       const owner = user.githubUsername;
       const res = await API.post(`/repos/${owner}/${selectedRepo.name}/feedback`);
       setAiFeedback(res.data.feedback);
-    } catch (err) {
-      setAiFeedback('Failed to generate insights. Please check your server logs.');
+    } catch {
+      setAiFeedback('Failed to generate repository feedback. Check server configuration and logs.');
     } finally {
       setGeneratingAI(false);
     }
   };
+
+  const repoNames = useMemo(() => repos.map(r => r.name), [repos]);
+  const selectedIndex = useMemo(() => {
+    const idx = repos.findIndex(r => r.id === selectedRepo?.id);
+    return idx >= 0 ? idx : 0;
+  }, [repos, selectedRepo]);
 
   if (loading) return <RepoVisualizerSkeleton />;
 
@@ -152,20 +118,35 @@ function RepoVisualizer() {
     return (
       <div className="page repo-page">
         <div className="empty-state">
-          <h2>connect github</h2>
-          <Link to="/profile" className="btn btn-primary">go to profile</Link>
+          <h2>Connect your GitHub account</h2>
+          <p>Add your GitHub username in profile settings to inspect repositories and commit frequency.</p>
+          <Link to="/profile" className="btn btn-primary">Open Profile Settings</Link>
         </div>
       </div>
     );
   }
 
-  if (error) return <div className="page"><p className="text-muted">{error}</p></div>;
+  if (error) {
+    return (
+      <div className="page repo-page">
+        <div className="empty-state">
+          <h2>Could not load repositories</h2>
+          <p>{error}</p>
+          <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+            <SpecularButton type="button" size="sm" onClick={fetchRepos}>
+              Retry
+            </SpecularButton>
+            <Link to="/profile" className="btn">Open Profile Settings</Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
-  // prep chart data
   let activityData = [];
   if (repoDetails?.activity?.all) {
     activityData = repoDetails.activity.all.map((count, i) => ({
-      week: `week ${i + 1}`,
+      week: `Week ${i + 1}`,
       commits: count
     }));
   }
@@ -183,154 +164,262 @@ function RepoVisualizer() {
 
   return (
     <div className="page repo-page">
-      <h2 className="page-title">repo visualizer</h2>
+      <SplitText
+        text="Repository Visualizer"
+        tag="h1"
+        className="page-title"
+        splitType="words"
+        trigger="load"
+        duration={0.4}
+        delay={18}
+        from={{ opacity: 0.15, y: 12 }}
+        textAlign="left"
+        mask
+      />
 
-      <div className="repo-selector">
-        <select 
-          className="form-input"
-          value={selectedRepo?.id || ''}
-          onChange={(e) => {
-            const r = repos.find(r => r.id === Number(e.target.value));
-            setSelectedRepo(r);
-          }}
+      {repos.length === 0 ? (
+        <div className="empty-state">
+          <h2>No repositories synced yet</h2>
+          <p>Sync your GitHub account from the dashboard or retry fetching your public repositories.</p>
+          <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+            <SpecularButton type="button" size="sm" onClick={fetchRepos}>
+              Refresh repositories
+            </SpecularButton>
+            <Link to="/profile" className="btn btn-secondary btn-sm">Open Profile Settings</Link>
+          </div>
+        </div>
+      ) : (
+        <BorderGlow
+          borderRadius={10}
+          glowIntensity={0.42}
+          fillOpacity={0.1}
+          className="repo-wheel-shell"
         >
-          {repos.map(r => (
-            <option key={r.id} value={r.id}>{r.name}</option>
-          ))}
-        </select>
-      </div>
+          <div
+            style={{
+              padding: '1.35rem 1.5rem',
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+              gap: '1.5rem',
+              alignItems: 'center',
+            }}
+          >
+            <div
+              style={{
+                height: '200px',
+                borderRadius: 'var(--r-sm)',
+                background: 'var(--bg-base)',
+                border: '1px solid var(--border)',
+                overflow: 'hidden',
+              }}
+            >
+              <OptionWheel
+                key={wheelRevision}
+                items={repoNames}
+                defaultSelected={selectedIndex}
+                textColor="#71717a"
+                activeColor="#fafafa"
+                side="left"
+                fontSize={1.3}
+                spacing={1.85}
+                curve={0.55}
+                tilt={5}
+                blur={1.1}
+                fade={0.28}
+                minOpacity={0.14}
+                inset={24}
+                draggable
+                onChange={(index) => {
+                  const match = repos[index];
+                  if (match && match.id !== selectedRepo?.id) {
+                    setSelectedRepo(match);
+                  }
+                }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+              <div>
+                <h2 className="chart-title" style={{ marginBottom: '0.35rem' }}>Active repository</h2>
+                <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+                  Scroll, drag, or use the arrow keys on the wheel to switch between your {repos.length} synced repositories, or choose directly below.
+                </p>
+              </div>
+              <div className="repo-selector" style={{ marginBottom: 0, maxWidth: '100%' }}>
+                <select
+                  className="form-input"
+                  aria-label="Select repository"
+                  value={selectedRepo?.id || ''}
+                  onChange={(e) => {
+                    const r = repos.find(item => item.id === Number(e.target.value));
+                    if (r) {
+                      setSelectedRepo(r);
+                      setWheelRevision(v => v + 1);
+                    }
+                  }}
+                >
+                  {repos.map(r => (
+                    <option key={r.id} value={r.id}>{r.name}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </div>
+        </BorderGlow>
+      )}
 
       {detailsLoading ? (
         <RepoDetailSkeleton />
+      ) : detailsError ? (
+        <div className="repo-panel" style={{ marginTop: '1.25rem' }}>
+          <p className="text-muted" style={{ marginBottom: '0.75rem' }}>{detailsError}</p>
+          <SpecularButton type="button" onClick={() => selectedRepo && fetchRepoDetails(selectedRepo)} size="sm">
+            Retry details
+          </SpecularButton>
+        </div>
       ) : repoDetails ? (
-        <div className="bento-grid">
-          {/* stats */}
-          <div className="bento-card stat-card">
-            <Star size={20} style={{ color: 'var(--accent-secondary)', marginBottom: '0.5rem' }} />
-            <span className="stat-value">{repoDetails.stars}</span>
-            <span className="stat-label">stars</span>
-          </div>
-          <div className="bento-card stat-card">
-            <GitFork size={20} style={{ color: 'var(--accent-secondary)', marginBottom: '0.5rem' }} />
-            <span className="stat-value">{repoDetails.forks}</span>
-            <span className="stat-label">forks</span>
-          </div>
-          <div className="bento-card stat-card">
-             <Users size={20} style={{ color: 'var(--accent-secondary)', marginBottom: '0.5rem' }} />
-            <span className="stat-value">{repoDetails.watchers || 0}</span>
-            <span className="stat-label">watchers</span>
-          </div>
-          <div className="bento-card stat-card">
-            <CircleAlert size={20} style={{ color: 'var(--accent-secondary)', marginBottom: '0.5rem' }} />
-            <span className="stat-value">{repoDetails.openIssues || 0}</span>
-            <span className="stat-label">open issues</span>
+        <>
+          <div className="metric-strip" style={{ marginTop: '1.5rem' }}>
+            <div className="metric-cell">
+              <span className="stat-value"><Counter value={repoDetails.stars || 0} fontSize={28} fontWeight={600} color="#fafafa" /></span>
+              <span className="stat-label">Stars</span>
+            </div>
+            <div className="metric-cell">
+              <span className="stat-value"><Counter value={repoDetails.forks || 0} fontSize={28} fontWeight={600} color="#fafafa" /></span>
+              <span className="stat-label">Forks</span>
+            </div>
+            <div className="metric-cell">
+              <span className="stat-value"><Counter value={repoDetails.watchers || 0} fontSize={28} fontWeight={600} color="#fafafa" /></span>
+              <span className="stat-label">Watchers</span>
+            </div>
+            <div className="metric-cell">
+              <span className="stat-value"><Counter value={repoDetails.openIssues || 0} fontSize={28} fontWeight={600} color="#fafafa" /></span>
+              <span className="stat-label">Open issues</span>
+            </div>
           </div>
 
-          {/* repo info details */}
-          <div className="bento-card" style={{ gridColumn: '1 / -1' }}>
-            <h4 className="chart-title" style={{ marginBottom: '0.5rem' }}>repository details</h4>
+          <div className="repo-panel">
+            <h2 className="chart-title">Repository details</h2>
             {repoDetails.description && <p className="text-muted" style={{ marginBottom: '1rem' }}>{repoDetails.description}</p>}
-            
-            <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
-              {repoDetails.topics?.map(topic => (
-                <span key={topic} style={{ background: 'rgba(139, 92, 246, 0.1)', color: 'var(--accent-primary)', padding: '0.2rem 0.6rem', borderRadius: '12px', fontSize: '0.8rem' }}>
-                  #{topic}
-                </span>
-              ))}
+
+            {repoDetails.topics?.length > 0 && (
+              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
+                {repoDetails.topics.map(topic => (
+                  <span key={topic} className="badge">#{topic}</span>
+                ))}
+              </div>
+            )}
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.85rem', fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
+              <div><strong style={{ color: 'var(--text-primary)' }}>Size:</strong> {formatBytes(repoDetails.size * 1024)}</div>
+              <div><strong style={{ color: 'var(--text-primary)' }}>Default branch:</strong> {repoDetails.defaultBranch}</div>
+              <div><strong style={{ color: 'var(--text-primary)' }}>Created:</strong> {new Date(repoDetails.createdAt).toLocaleDateString()}</div>
+              <div><strong style={{ color: 'var(--text-primary)' }}>Updated:</strong> {new Date(repoDetails.updatedAt).toLocaleDateString()}</div>
+              <div>
+                <strong style={{ color: 'var(--text-primary)' }}>Visibility:</strong>{' '}
+                {repoDetails.isPrivate
+                  ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>Private <Lock size={13} /></span>
+                  : <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>Public <Globe size={13} /></span>}
+              </div>
+              <div>
+                <a href={repoDetails.url} target="_blank" rel="noopener noreferrer">
+                  View repository on GitHub
+                </a>
+              </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1rem', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
-              <div><strong>size:</strong> {formatBytes(repoDetails.size * 1024)}</div>
-              <div><strong>branch:</strong> {repoDetails.defaultBranch}</div>
-              <div><strong>created:</strong> {new Date(repoDetails.createdAt).toLocaleDateString()}</div>
-              <div><strong>updated:</strong> {new Date(repoDetails.updatedAt).toLocaleDateString()}</div>
-              <div><strong>visibility:</strong> {repoDetails.isPrivate ? <span style={{display:'inline-flex', alignItems:'center', gap:'4px'}}>private <Lock size={14} /></span> : <span style={{display:'inline-flex', alignItems:'center', gap:'4px'}}>public <Globe size={14} /></span>}</div>
-              <div><a href={repoDetails.url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-primary)', textDecoration: 'none' }}>view on github ↗</a></div>
-            </div>
-
-            <div style={{ marginTop: '1.5rem', display: 'flex', justifyContent: 'center' }}>
-              <button 
-                onClick={generateAIFeedback} 
+            <div style={{ marginTop: '1.35rem', paddingTop: '1.15rem', borderTop: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+              <SpecularButton
+                type="button"
+                size="sm"
+                onClick={generateAIFeedback}
                 disabled={generatingAI}
-                className="ai-btn"
               >
-                {generatingAI ? <><Sparkles size={16} /> analyzing architecture...</> : <><Sparkles size={16} /> generate ai insights</>}
-              </button>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <Cpu size={15} />
+                  {generatingAI ? 'Analyzing repository...' : 'Analyze repository architecture'}
+                </span>
+              </SpecularButton>
+              {generatingAI && (
+                <LatticeLoader label="Evaluating architecture" status="working" pattern="orbit" grid={3} />
+              )}
             </div>
           </div>
 
-          {/* ai feedback section */}
           {aiFeedback && (
-            <div className="bento-card ai-insights-card" style={{ gridColumn: '1 / -1' }}>
-              <h4 className="chart-title ai-title" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Sparkles size={16} /> ai personalized feedback</h4>
+            <div className="repo-panel">
+              <h2 className="chart-title">Architecture feedback</h2>
               <div className="ai-markdown">
                 <ReactMarkdown>{aiFeedback}</ReactMarkdown>
               </div>
-              <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '1rem', textAlign: 'center', opacity: 0.7 }}>
-                AI-generated · not stored · based on public repository data
+              <p style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: '1rem' }}>
+                Generated on demand, not stored, based on public repository metadata.
               </p>
             </div>
           )}
 
-          {/* activity chart */}
-          <div className="bento-card chart-card" style={{ gridColumn: '1 / -1', height: '300px' }}>
-            <h4 className="chart-title">commit activity (last year)</h4>
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={activityData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="colorCommits" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="var(--accent-primary)" stopOpacity={0.8}/>
-                    <stop offset="95%" stopColor="var(--accent-primary)" stopOpacity={0}/>
-                  </linearGradient>
-                </defs>
-                <XAxis dataKey="week" stroke="#888" fontSize={12} tickLine={false} axisLine={false} />
-                <YAxis stroke="#888" fontSize={12} tickLine={false} axisLine={false} />
-                <Tooltip 
-                  contentStyle={{ backgroundColor: '#1e1e26', border: '1px solid #333', borderRadius: '8px' }}
-                  itemStyle={{ color: '#fff' }}
-                />
-                <Area type="monotone" dataKey="commits" stroke="var(--accent-primary)" fillOpacity={1} fill="url(#colorCommits)" />
-              </AreaChart>
-            </ResponsiveContainer>
+          <div style={{ display: 'grid', gridTemplateColumns: languageData.length > 0 ? 'minmax(0, 1.4fr) minmax(0, 1fr)' : '1fr', gap: '1.25rem' }}>
+            <div className="repo-panel" style={{ height: '300px', display: 'flex', flexDirection: 'column' }}>
+              <h2 className="chart-title">Commit activity (last 52 weeks)</h2>
+              <div style={{ flex: 1, minHeight: 0 }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={activityData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="colorCommits" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.35} />
+                        <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <XAxis dataKey="week" stroke="#71717a" fontSize={11} tickLine={false} axisLine={false} />
+                    <YAxis stroke="#71717a" fontSize={11} tickLine={false} axisLine={false} />
+                    <Tooltip
+                      contentStyle={{ backgroundColor: '#18181b', border: '1px solid rgba(255,255,255,0.14)', borderRadius: '6px' }}
+                      itemStyle={{ color: '#fafafa' }}
+                    />
+                    <Area type="monotone" dataKey="commits" stroke="#3b82f6" fillOpacity={1} fill="url(#colorCommits)" />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            {languageData.length > 0 && (
+              <div className="repo-panel" style={{ height: '300px', display: 'flex', flexDirection: 'column' }}>
+                <h2 className="chart-title">Languages</h2>
+                <div style={{ flex: 1, minHeight: 0 }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={languageData}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={56}
+                        outerRadius={78}
+                        paddingAngle={3}
+                        dataKey="value"
+                        stroke="none"
+                      >
+                        {languageData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={getColor(entry.name)} />
+                        ))}
+                      </Pie>
+                      <Tooltip
+                        formatter={(value) => `${value}%`}
+                        contentStyle={{ backgroundColor: '#18181b', border: '1px solid rgba(255,255,255,0.14)', borderRadius: '6px' }}
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            )}
           </div>
 
-          {/* language chart */}
-          {languageData.length > 0 && (
-            <div className="bento-card chart-card" style={{ height: '300px' }}>
-              <h4 className="chart-title">languages</h4>
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={languageData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={60}
-                    outerRadius={80}
-                    paddingAngle={5}
-                    dataKey="value"
-                    stroke="none"
-                  >
-                    {languageData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={getColor(entry.name)} />
-                    ))}
-                  </Pie>
-                  <Tooltip 
-                    formatter={(value) => `${value}%`}
-                    contentStyle={{ backgroundColor: '#1e1e26', border: '1px solid #333', borderRadius: '8px' }}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-
-          {/* file tree structure */}
           {repoDetails.tree && (
-            <div className="bento-card" style={{ gridColumn: '1 / -1', maxHeight: '400px', overflowY: 'auto' }}>
-              <h4 className="chart-title" style={{ marginBottom: '1rem' }}>repository structure</h4>
-              <FileTree tree={repoDetails.tree} />
+            <div className="repo-panel" style={{ maxHeight: '400px', overflowY: 'auto' }}>
+              <h2 className="chart-title">Repository structure</h2>
+              <RepositoryTree key={repoDetails.name} tree={repoDetails.tree} />
             </div>
           )}
-        </div>
+        </>
       ) : null}
     </div>
   );

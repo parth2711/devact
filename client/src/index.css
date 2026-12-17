@@ -1,4 +1,4 @@
 :root {
-  font-family: 'DM Sans', 'Space Grotesk', -apple-system, sans-serif;
+  font-family: var(--font-body);
   color-scheme: dark;
 }

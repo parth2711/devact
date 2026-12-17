@@ -1,0 +1,290 @@
+.landing {
+  background: var(--bg-base);
+  color: var(--text-primary);
+}
+
+.landing-section {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 4.5rem 1.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.landing-section:last-child {
+  border-bottom: none;
+}
+
+/* Hero */
+.landing-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 3rem;
+  align-items: start;
+  padding-top: 5rem;
+  padding-bottom: 4.5rem;
+}
+
+.landing-hero-stage {
+  border-bottom: 1px solid var(--border);
+}
+
+.landing-hero-stage .landing-hero {
+  border-bottom: none;
+}
+
+.landing-hero h1,
+.landing-hero-title {
+  font-size: clamp(2.25rem, 4.5vw, 3.5rem);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+  color: var(--text-primary);
+  margin-bottom: 1.25rem;
+}
+
+.landing-lede {
+  max-width: 50ch;
+  color: var(--text-secondary);
+  font-size: 1.05rem;
+  line-height: 1.65;
+  margin-bottom: 2rem;
+}
+
+.landing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* Interactive Platform Inspector */
+.landing-inspector {
+  border-radius: var(--r-md);
+  background: transparent;
+  overflow: hidden;
+}
+
+.inspector-segment-wrap {
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+
+.inspector-tabs button {
+  flex: 1;
+  padding: 0.7rem 0.9rem;
+  border: 0;
+  border-right: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-secondary);
+  font: 500 0.82rem var(--font-body);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.inspector-tabs button:last-child {
+  border-right: none;
+}
+
+.inspector-tabs button[aria-selected="true"] {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.inspector-body {
+  padding: 1.5rem;
+}
+
+.inspector-body h2 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  color: var(--text-primary);
+}
+
+.inspector-body p {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  margin-bottom: 1.25rem;
+}
+
+.inspector-fields {
+  list-style: none;
+  border-top: 1px solid var(--border);
+}
+
+.inspector-fields li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.84rem;
+}
+
+.inspector-fields span {
+  color: var(--text-secondary);
+}
+
+.inspector-fields code {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+/* Capabilities Table / Split */
+.section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 2.25rem;
+}
+
+.section-head h2 {
+  font-size: clamp(1.5rem, 3vw, 2.15rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+}
+
+.section-head p {
+  max-width: 46ch;
+  font-size: 0.92rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.capability-matrix {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+}
+
+.capability-row {
+  padding: 1.5rem;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.capability-row h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 0.45rem;
+}
+
+.capability-row p {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+/* Workflow Accordion */
+.workflow-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  gap: 3rem;
+  align-items: start;
+}
+
+.workflow-copy h2 {
+  font-size: clamp(1.5rem, 3vw, 2.15rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  margin-bottom: 0.75rem;
+}
+
+.workflow-copy p {
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+  line-height: 1.65;
+}
+
+.workflow-stepper-wrap {
+  min-width: 0;
+}
+
+.workflow-step {
+  border-bottom: 1px solid var(--border);
+}
+
+.workflow-step button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.1rem 0;
+  background: none;
+  border: 0;
+  color: var(--text-primary);
+  font: 500 0.95rem var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.workflow-step button svg {
+  color: var(--text-muted);
+  transition: transform 0.15s ease;
+  flex-shrink: 0;
+}
+
+.workflow-step button[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.workflow-step p {
+  padding-bottom: 1.15rem;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  max-width: 56ch;
+}
+
+/* DriftWall Showcase */
+.landing-wall-frame {
+  height: 440px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--bg-base);
+  overflow: hidden;
+}
+
+/* Bottom CTA Band */
+.landing-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  flex-wrap: wrap;
+}
+
+.landing-cta h2 {
+  font-size: clamp(1.4rem, 2.8vw, 1.95rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  margin-bottom: 0.4rem;
+}
+
+.landing-cta p {
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+  max-width: 52ch;
+}
+
+@media (max-width: 860px) {
+  .landing-hero,
+  .workflow-grid,
+  .capability-matrix {
+    grid-template-columns: 1fr;
+  }
+  .landing-section {
+    padding: 3rem 1.25rem;
+  }
+  .landing-hero {
+    padding-top: 3rem;
+  }
+}

@@ -1,32 +1,37 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import API from '../api/axios';
-import { CheckCircle, Circle, ExternalLink } from 'lucide-react';
+import { Check, CheckCircle, Circle } from 'lucide-react';
+import SquishSwitch from '../components/reactbits/SquishSwitch';
+import KeyReveal from '../components/reactbits/KeyReveal';
+import SpecularButton from '../components/reactbits/SpecularButton';
+import LatticeLoader from '../components/reactbits/LatticeLoader';
+import SplitText from '../components/reactbits/SplitText';
 
 function SetupProgress({ user, formData }) {
   const steps = [
-    { label: 'GitHub',     done: !!(formData.githubUsername   || user?.githubUsername)   },
+    { label: 'GitHub', done: !!(formData.githubUsername || user?.githubUsername) },
     { label: 'Codeforces', done: !!(formData.codeforcesHandle || user?.codeforcesHandle) },
-    { label: 'LeetCode',   done: !!(formData.leetcodeUsername || user?.leetcodeUsername) },
-    { label: 'WakaTime',   done: !!user?.wakatimeConfiguredAt },
-    { label: 'Public URL', done: !!(formData.username         || user?.username)         },
+    { label: 'LeetCode', done: !!(formData.leetcodeUsername || user?.leetcodeUsername) },
+    { label: 'WakaTime', done: !!user?.wakatimeConfiguredAt },
+    { label: 'Public URL', done: !!(formData.username || user?.username) },
   ];
-  const done  = steps.filter(s => s.done).length;
+  const done = steps.filter(s => s.done).length;
   const total = steps.length;
-  const pct   = Math.round((done / total) * 100);
+  const pct = Math.round((done / total) * 100);
   return (
-    <div style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border)', borderRadius: '10px', padding: '1rem 1.25rem', marginBottom: '1.75rem' }}>
+    <div style={{ background: 'var(--bg-base)', border: '1px solid var(--border)', borderRadius: 'var(--r-md)', padding: '1rem 1.25rem', marginBottom: '1.5rem' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem' }}>
-        <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)' }}>Profile setup</span>
-        <span style={{ fontSize: '0.8rem', color: pct === 100 ? '#10b981' : 'var(--text-muted)', fontWeight: 600 }}>{done}/{total} connected</span>
+        <span style={{ fontSize: '0.82rem', fontWeight: 500, color: 'var(--text-secondary)' }}>Integration setup</span>
+        <span style={{ fontSize: '0.82rem', color: pct === 100 ? 'var(--success)' : 'var(--text-muted)', fontWeight: 500 }}>{done}/{total} connected</span>
       </div>
       <div style={{ height: '4px', background: 'var(--border)', borderRadius: '2px', marginBottom: '0.75rem' }}>
-        <div style={{ width: `${pct}%`, height: '100%', borderRadius: '2px', background: pct === 100 ? '#10b981' : 'var(--accent)', transition: 'width 0.4s ease' }} />
+        <div style={{ width: `${pct}%`, height: '100%', borderRadius: '2px', background: pct === 100 ? 'var(--success)' : 'var(--accent)', transition: 'width 0.3s ease' }} />
       </div>
-      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
         {steps.map(s => (
-          <span key={s.label} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.72rem', fontWeight: 600, color: s.done ? '#10b981' : 'var(--text-muted)' }}>
-            {s.done ? <CheckCircle size={11} /> : <Circle size={11} />}{s.label}
+          <span key={s.label} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.75rem', fontWeight: 500, color: s.done ? 'var(--success)' : 'var(--text-muted)' }}>
+            {s.done ? <CheckCircle size={12} /> : <Circle size={12} />}{s.label}
           </span>
         ))}
       </div>
@@ -34,11 +39,8 @@ function SetupProgress({ user, formData }) {
   );
 }
 
-
-import { Check } from 'lucide-react';
-
 function Profile() {
-  const { user, token, updateProfile } = useAuth();
+  const { user, updateProfile } = useAuth();
   const [formData, setFormData] = useState({
     name: user?.name || '',
     username: user?.username || '',
@@ -54,7 +56,6 @@ function Profile() {
   const [status, setStatus] = useState({ type: '', message: '' });
   const [saving, setSaving] = useState(false);
 
-  // Verification state
   const [verifyModalOpen, setVerifyModalOpen] = useState(false);
   const [verifyToken, setVerifyToken] = useState('');
   const [verifying, setVerifying] = useState(false);
@@ -70,37 +71,37 @@ function Profile() {
     setStatus({ type: '', message: '' });
 
     const payload = { ...formData };
-
     if (payload.wakatimeApiKey === undefined) {
       delete payload.wakatimeApiKey;
     }
 
-    // Convert comma-separated strings to arrays and trim
-    const parseList = (str) => str.split(',').map(s => s.trim()).filter(s => s);
+    const parseList = (str) => str.split(',').map(s => s.trim()).filter(Boolean);
     payload.npmPackages = parseList(formData.npmPackages);
     payload.pypiPackages = parseList(formData.pypiPackages);
 
-    // Regex validation
     const npmRegex = /^(@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;
     if (payload.npmPackages.some(pkg => !npmRegex.test(pkg))) {
       setStatus({ type: 'error', message: 'One or more npm packages have an invalid format.' });
-      setSaving(false); return;
+      setSaving(false);
+      return;
     }
-    
+
     const pypiRegex = /^([A-Z0-9]|[A-Z0-9][A-Z0-9._-]*[A-Z0-9])$/i;
     if (payload.pypiPackages.some(pkg => !pypiRegex.test(pkg))) {
       setStatus({ type: 'error', message: 'One or more PyPI packages have an invalid format.' });
-      setSaving(false); return;
+      setSaving(false);
+      return;
     }
 
     if (payload.npmPackages.length > 10 || payload.pypiPackages.length > 10) {
       setStatus({ type: 'error', message: 'You can track a maximum of 10 packages per platform.' });
-      setSaving(false); return;
+      setSaving(false);
+      return;
     }
 
     try {
       await updateProfile(payload);
-      setStatus({ type: 'success', message: 'Saved! Sync now to pull fresh data.' });
+      setStatus({ type: 'success', message: 'Profile saved. Run Sync Now on the dashboard to fetch updated data.' });
     } catch (err) {
       setStatus({ type: 'error', message: err.response?.data?.message || 'Update failed' });
     } finally {
@@ -141,8 +142,18 @@ function Profile() {
   return (
     <div className="page profile-page">
       <div className="profile-card">
-        <h2>Profile Settings</h2>
-        <p className="profile-subtitle">Connect your accounts to start tracking</p>
+        <SplitText
+          text="Profile Settings"
+          tag="h2"
+          trigger="load"
+          splitType="words"
+          duration={0.4}
+          delay={18}
+          from={{ opacity: 0.15, y: 12 }}
+          textAlign="left"
+          mask
+        />
+        <p className="profile-subtitle">Configure your public profile and connected developer handles.</p>
 
         <SetupProgress user={user} formData={formData} />
 
@@ -153,7 +164,7 @@ function Profile() {
         )}
 
         <form onSubmit={handleSubmit}>
-          <div className="form-section">
+          <div className="form-section" style={{ borderTop: 'none', paddingTop: 0 }}>
             <h3>Personal Info</h3>
             <div className="form-group">
               <label htmlFor="name">Display Name</label>
@@ -176,34 +187,34 @@ function Profile() {
                 id="username"
                 type="text"
                 name="username"
-                placeholder="pick a handle, lowercase, no spaces"
+                placeholder="Lowercase letters, numbers, or underscores"
                 value={formData.username}
                 onChange={handleChange}
                 pattern="[a-z0-9_]{3,20}"
                 title="3-20 lowercase letters, numbers, or underscores"
               />
               {formData.username && (
-                <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-                  Your profile URL: <strong>{window.location.origin}/u/{formData.username}</strong>
+                <p style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: '0.35rem' }}>
+                  Public URL: <strong>{window.location.origin}/u/{formData.username}</strong>
                 </p>
               )}
             </div>
-            <div className="form-group" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-              <input
+            <div className="form-group">
+              <SquishSwitch
                 id="isPublicProfile"
-                type="checkbox"
-                name="isPublicProfile"
                 checked={formData.isPublicProfile}
-                onChange={(e) => setFormData({ ...formData, isPublicProfile: e.target.checked })}
+                onChange={(next) => setFormData({ ...formData, isPublicProfile: next })}
                 disabled={!formData.username}
-                style={{ width: 'auto' }}
+                label="Make my profile public"
+                width={50}
+                height={26}
+                radius={13}
+                trackColor="#1c1c22"
+                trackOnColor="#3b82f6"
               />
-              <label htmlFor="isPublicProfile" style={{ margin: 0, cursor: formData.username ? 'pointer' : 'not-allowed', color: formData.username ? 'var(--text-primary)' : 'var(--text-muted)' }}>
-                Make my profile public
-              </label>
             </div>
             {!formData.username && formData.isPublicProfile === false && (
-              <p style={{ fontSize: '0.75rem', color: '#f59e0b' }}>Set a username above to enable public profiles.</p>
+              <p style={{ fontSize: '0.76rem', color: 'var(--warning)' }}>Set a username above to enable a public profile URL.</p>
             )}
           </div>
 
@@ -213,13 +224,19 @@ function Profile() {
               <label htmlFor="githubUsername" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span>GitHub Username</span>
                 {user?.isGithubVerified ? (
-                  <span style={{ color: '#10b981', fontSize: '0.875rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}><Check size={14} /> Verified via OAuth</span>
+                  <span style={{ color: 'var(--success)', fontSize: '0.8rem', fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+                    <Check size={13} /> Verified via OAuth
+                  </span>
                 ) : (
-                  <button type="button" onClick={async () => {
-                    await API.post('/auth/github/connect/init');
-                    window.location.href = import.meta.env.DEV ? 'http://localhost:5000/api/auth/github/connect' : '/api/auth/github/connect';
-                  }} style={{ background: 'none', border: 'none', color: 'var(--accent-blue)', fontSize: '0.875rem', fontWeight: 600, cursor: 'pointer', padding: 0 }}>
-                    Connect Account
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await API.post('/auth/github/connect/init');
+                      window.location.href = '/api/auth/github/connect';
+                    }}
+                    style={{ background: 'none', border: 'none', color: 'var(--accent-hover)', fontSize: '0.8rem', fontWeight: 500, cursor: 'pointer', padding: 0 }}
+                  >
+                    Connect via OAuth
                   </button>
                 )}
               </label>
@@ -227,21 +244,29 @@ function Profile() {
                 id="githubUsername"
                 type="text"
                 name="githubUsername"
-                placeholder="your GitHub username"
+                placeholder="GitHub username"
                 value={formData.githubUsername}
                 onChange={handleChange}
-                disabled={user?.isGithubVerified} // disable if authenticated via oauth to prevent mismatch
-                style={user?.isGithubVerified ? { backgroundColor: 'var(--bg-secondary)', color: 'var(--text-muted)' } : {}}
+                disabled={user?.isGithubVerified}
+                style={user?.isGithubVerified ? { opacity: 0.65 } : {}}
               />
             </div>
+
             <div className="form-group">
               <label htmlFor="codeforcesHandle" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span>Codeforces Handle</span>
                 {user?.isCodeforcesVerified ? (
-                  <span style={{ color: '#10b981', fontSize: '0.875rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}><Check size={14} /> Verified</span>
+                  <span style={{ color: 'var(--success)', fontSize: '0.8rem', fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+                    <Check size={13} /> Verified
+                  </span>
                 ) : user?.codeforcesHandle && (
-                  <button type="button" onClick={handleInitiateVerify} disabled={verifying} style={{ background: 'none', border: 'none', color: '#3b82f6', fontSize: '0.875rem', cursor: 'pointer', padding: 0, fontWeight: 600 }}>
-                    Verify Account
+                  <button
+                    type="button"
+                    onClick={handleInitiateVerify}
+                    disabled={verifying}
+                    style={{ background: 'none', border: 'none', color: 'var(--accent-hover)', fontSize: '0.8rem', cursor: 'pointer', padding: 0, fontWeight: 500 }}
+                  >
+                    Verify handle
                   </button>
                 )}
               </label>
@@ -249,41 +274,43 @@ function Profile() {
                 id="codeforcesHandle"
                 type="text"
                 name="codeforcesHandle"
-                placeholder="your Codeforces handle"
+                placeholder="Codeforces handle"
                 value={formData.codeforcesHandle}
                 onChange={handleChange}
                 disabled={user?.isCodeforcesVerified}
-                style={user?.isCodeforcesVerified ? { backgroundColor: 'var(--bg-secondary)', color: 'var(--text-muted)' } : {}}
+                style={user?.isCodeforcesVerified ? { opacity: 0.65 } : {}}
               />
               {!user?.isCodeforcesVerified && user?.codeforcesHandle && (
-                 <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>Save first, then verify ownership to unlock full tracking.</p>
+                <p style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: '0.3rem' }}>
+                  Save your handle first, then verify ownership to confirm your account.
+                </p>
               )}
             </div>
+
             <div className="form-group">
               <label htmlFor="leetcodeUsername">LeetCode Username</label>
               <input
                 id="leetcodeUsername"
                 type="text"
                 name="leetcodeUsername"
-                placeholder="your LeetCode username"
+                placeholder="LeetCode username"
                 value={formData.leetcodeUsername}
                 onChange={handleChange}
               />
             </div>
-            
+
             <div className="form-group">
               <label htmlFor="wakatimeApiKey" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span>WakaTime API Key</span>
-                <a href="https://wakatime.com/settings/account" target="_blank" rel="noreferrer"
-                  style={{ color: 'var(--accent-blue)', fontSize: '0.78rem', textDecoration: 'none', fontWeight: 600 }}>
-                  Get key →
+                <a href="https://wakatime.com/settings/account" target="_blank" rel="noreferrer" style={{ fontSize: '0.78rem', fontWeight: 500 }}>
+                  Find API key
                 </a>
               </label>
               <input
                 id="wakatimeApiKey"
                 type="password"
                 name="wakatimeApiKey"
-                placeholder={user?.wakatimeConfiguredAt ? 'Key saved. Type to replace.' : 'Paste your secret API key here'}
+                placeholder={user?.wakatimeConfiguredAt ? 'Key stored. Enter a new key to replace it.' : 'Paste your WakaTime API key'}
                 autoComplete="new-password"
                 value={formData.wakatimeApiKey === undefined ? '' : formData.wakatimeApiKey}
                 onChange={handleChange}
@@ -296,12 +323,12 @@ function Profile() {
                 id="stackoverflowId"
                 type="text"
                 name="stackoverflowId"
-                placeholder="numeric ID from your profile URL"
+                placeholder="Numeric ID from your profile URL"
                 value={formData.stackoverflowId}
                 onChange={handleChange}
               />
-              <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-                Open your SO profile. The number in the URL is your ID: stackoverflow.com/users/<strong>12345678</strong>/your-name
+              <p style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: '0.3rem' }}>
+                Example: stackoverflow.com/users/<strong>12345678</strong>/username
               </p>
             </div>
 
@@ -311,7 +338,7 @@ function Profile() {
                 id="npmPackages"
                 type="text"
                 name="npmPackages"
-                placeholder="package names, comma separated"
+                placeholder="Comma-separated package names"
                 value={formData.npmPackages}
                 onChange={handleChange}
               />
@@ -323,47 +350,69 @@ function Profile() {
                 id="pypiPackages"
                 type="text"
                 name="pypiPackages"
-                placeholder="package names, comma separated"
+                placeholder="Comma-separated package names"
                 value={formData.pypiPackages}
                 onChange={handleChange}
               />
             </div>
           </div>
 
-          <button type="submit" className="btn btn-primary btn-full" disabled={saving}>
+          <SpecularButton
+            type="submit"
+            size="md"
+            disabled={saving}
+            style={{ width: '100%' }}
+          >
             {saving ? 'Saving...' : 'Save Changes'}
-          </button>
+          </SpecularButton>
         </form>
       </div>
 
       {verifyModalOpen && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-          <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', padding: '2rem', borderRadius: '12px', maxWidth: '450px', width: '90%', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5)' }}>
-            <h3 style={{ margin: '0 0 1rem 0', color: 'var(--text-primary)' }}>Verify Codeforces Account</h3>
-            <p style={{ color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: '1.5rem' }}>
-              To prove ownership of <strong>{user?.codeforcesHandle}</strong>, please temporarily update your Codeforces <strong>First Name</strong> or <strong>Last Name</strong> to the following token:
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.72)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '1rem' }}>
+          <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-strong)', padding: '1.75rem', borderRadius: 'var(--r-lg)', maxWidth: '440px', width: '100%' }}>
+            <h3 style={{ margin: '0 0 0.75rem 0', color: 'var(--text-primary)' }}>Verify Codeforces Account</h3>
+            <p style={{ color: 'var(--text-secondary)', lineHeight: 1.55, marginBottom: '1.25rem', fontSize: '0.9rem' }}>
+              To confirm ownership of <strong>{user?.codeforcesHandle}</strong>, temporarily set your Codeforces First Name or Last Name to the token below:
             </p>
-            <div style={{ background: 'var(--bg-secondary)', padding: '1rem', borderRadius: '8px', textAlign: 'center', fontFamily: 'monospace', fontSize: '1.25rem', marginBottom: '1.5rem', border: '1px dashed var(--border-color)', fontWeight: 'bold', color: 'var(--accent-secondary)' }}>
-              {verifyToken}
+            <div style={{ marginBottom: '1.25rem' }}>
+              <KeyReveal
+                value={verifyToken}
+                label="Verification Token"
+                mode="click"
+                copyable
+                prefix={4}
+                suffix={4}
+                width="100%"
+                radius={10}
+                background="#09090b"
+                color="#fafafa"
+                accent="#60a5fa"
+              />
             </div>
             {verifyMessage && (
-              <p className={verifyMessage.includes('success') ? 'success-msg' : 'error-msg'} style={{ marginBottom: '1.5rem', textAlign: 'center', padding: '0.75rem', borderRadius: '6px' }}>
+              <p className={verifyMessage.includes('success') ? 'success-msg' : 'error-msg'}>
                 {verifyMessage}
               </p>
             )}
-            <div style={{ display: 'flex', gap: '1rem' }}>
-              <button 
-                type="button" 
-                className="btn btn-primary" 
-                style={{ flex: 1 }}
-                onClick={handleCheckVerify}
-                disabled={verifying}
-              >
-                {verifying ? 'Checking...' : 'Check Verification'}
-              </button>
-              <button 
-                type="button" 
-                className="btn btn-secondary" 
+            <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+              {verifying ? (
+                <div style={{ flex: 1, display: 'flex', justifyContent: 'center' }}>
+                  <LatticeLoader label="Verifying token" status="working" pattern="orbit" grid={3} />
+                </div>
+              ) : (
+                <SpecularButton
+                  type="button"
+                  size="sm"
+                  style={{ flex: 1 }}
+                  onClick={handleCheckVerify}
+                >
+                  Check Verification
+                </SpecularButton>
+              )}
+              <button
+                type="button"
+                className="btn btn-secondary"
                 style={{ flex: 1 }}
                 onClick={() => setVerifyModalOpen(false)}
               >

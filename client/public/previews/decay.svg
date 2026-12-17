@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="460" height="300" viewBox="0 0 460 300" fill="none">
+  <rect width="460" height="300" fill="#111114"/>
+  <rect x="20" y="20" width="420" height="260" rx="8" fill="#09090b" stroke="#27272a"/>
+  <text x="38" y="50" fill="#fafafa" font-family="sans-serif" font-size="16" font-weight="600">Skill Decay Monitor</text>
+  <rect x="38" y="76" width="384" height="50" rx="4" fill="#111114" stroke="#27272a"/>
+  <rect x="54" y="96" width="84" height="8" rx="3" fill="#52525b"/>
+  <rect x="160" y="97" width="180" height="6" rx="3" fill="#22c55e" fill-opacity="0.75"/>
+  <rect x="38" y="138" width="384" height="50" rx="4" fill="#111114" stroke="#27272a"/>
+  <rect x="54" y="158" width="84" height="8" rx="3" fill="#52525b"/>
+  <rect x="160" y="159" width="120" height="6" rx="3" fill="#eab308" fill-opacity="0.75"/>
+  <rect x="38" y="200" width="384" height="50" rx="4" fill="#111114" stroke="#27272a"/>
+  <rect x="54" y="220" width="84" height="8" rx="3" fill="#52525b"/>
+  <rect x="160" y="221" width="60" height="6" rx="3" fill="#ef4444" fill-opacity="0.75"/>
+</svg>

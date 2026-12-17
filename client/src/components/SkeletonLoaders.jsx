@@ -1,6 +1,6 @@
 /**
  * Skeleton loader components for each page.
- * Each skeleton mirrors the real page layout so there's zero layout shift.
+ * Each skeleton mirrors the page layout to prevent layout shift.
  */
 
 /* ── Reusable bone element ── */

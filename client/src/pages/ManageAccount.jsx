@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import API from '../api/axios';
 import { User, Lock, Link2, Trash2, AlertTriangle } from 'lucide-react';
+import SplitText from '../components/reactbits/SplitText';
+import SpecularButton from '../components/reactbits/SpecularButton';
 
 function ManageAccount() {
   const { user, setUser, logout } = useAuth();
@@ -42,7 +44,9 @@ function ManageAccount() {
     try {
       await API.patch('/account/password', { currentPassword: currentPwd, newPassword: newPwd });
       setPwdMsg('Password updated successfully.');
-      setCurrentPwd(''); setNewPwd(''); setConfirmPwd('');
+      setCurrentPwd('');
+      setNewPwd('');
+      setConfirmPwd('');
     } catch (err) {
       setPwdError(err.response?.data?.message || 'Failed to update password.');
     }
@@ -63,35 +67,27 @@ function ManageAccount() {
     }
   };
 
-  const sectionStyle = {
-    background: 'var(--bg-card)',
-    border: '1px solid var(--border)',
-    borderRadius: '12px',
-    padding: '1.5rem',
-    marginBottom: '1.5rem',
-  };
-
   const sectionTitle = {
     display: 'flex',
     alignItems: 'center',
     gap: '0.5rem',
-    fontWeight: 700,
+    fontWeight: 600,
     fontSize: '1rem',
     color: 'var(--text-primary)',
-    marginBottom: '1.25rem',
+    marginBottom: '1rem',
   };
 
   return (
     <div className="page" style={{ maxWidth: '680px' }}>
-      <h2 className="page-title">Account Settings</h2>
+      <SplitText text="Account Settings" tag="h1" className="page-title" trigger="load" splitType="words" duration={0.4} delay={18} from={{ opacity: 0.15, y: 12 }} textAlign="left" mask />
 
-      {/* Account Details */}
-      <div style={sectionStyle}>
-        <div style={sectionTitle}><User size={18} /> Account Details</div>
+      <section className="form-section" style={{ borderTop: 'none', paddingTop: 0 }}>
+        <div style={sectionTitle}><User size={17} /> Account Details</div>
         <form onSubmit={handleUpdateName}>
           <div className="form-group">
-            <label>Display Name</label>
+            <label htmlFor="account-name">Display Name</label>
             <input
+              id="account-name"
               className="form-input"
               type="text"
               value={name}
@@ -100,55 +96,54 @@ function ManageAccount() {
             />
           </div>
           <div className="form-group">
-            <label>Email</label>
+            <label htmlFor="account-email">Email</label>
             <input
+              id="account-email"
               className="form-input"
               type="email"
               value={user?.email || ''}
               disabled
-              style={{ opacity: 0.5, cursor: 'not-allowed' }}
+              style={{ opacity: 0.55, cursor: 'not-allowed' }}
             />
-            <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.4rem' }}>
-              Email change coming soon. Requires email verification.
+            <p style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: '0.35rem' }}>
+              Email updates require verification and are currently read-only.
             </p>
           </div>
-          {nameMsg && <p style={{ color: nameMsg.includes('success') ? '#10b981' : '#ef4444', fontSize: '0.875rem', marginBottom: '0.75rem' }}>{nameMsg}</p>}
-          <button type="submit" className="btn btn-primary">Save Name</button>
+          {nameMsg && <p className={nameMsg.includes('success') ? 'success-msg' : 'error-msg'}>{nameMsg}</p>}
+          <SpecularButton type="submit" size="sm">Save Name</SpecularButton>
         </form>
-      </div>
+      </section>
 
-      {/* Change Password */}
-      <div style={sectionStyle}>
-        <div style={sectionTitle}><Lock size={18} /> Change Password</div>
+      <section className="form-section">
+        <div style={sectionTitle}><Lock size={17} /> Change Password</div>
         {user?.githubId && !user?.password ? (
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-            Your account uses GitHub login and doesn't have a password.
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+            Your account authenticates through GitHub OAuth and does not use a local password.
           </p>
         ) : (
           <form onSubmit={handleUpdatePassword}>
             <div className="form-group">
-              <label>Current Password</label>
-              <input className="form-input" type="password" value={currentPwd} onChange={(e) => setCurrentPwd(e.target.value)} required />
+              <label htmlFor="current-pwd">Current Password</label>
+              <input id="current-pwd" className="form-input" type="password" value={currentPwd} onChange={(e) => setCurrentPwd(e.target.value)} required />
             </div>
             <div className="form-group">
-              <label>New Password</label>
-              <input className="form-input" type="password" value={newPwd} onChange={(e) => setNewPwd(e.target.value)} required minLength={8} />
+              <label htmlFor="new-pwd">New Password</label>
+              <input id="new-pwd" className="form-input" type="password" value={newPwd} onChange={(e) => setNewPwd(e.target.value)} required minLength={8} />
             </div>
             <div className="form-group">
-              <label>Confirm New Password</label>
-              <input className="form-input" type="password" value={confirmPwd} onChange={(e) => setConfirmPwd(e.target.value)} required minLength={8} />
+              <label htmlFor="confirm-pwd">Confirm New Password</label>
+              <input id="confirm-pwd" className="form-input" type="password" value={confirmPwd} onChange={(e) => setConfirmPwd(e.target.value)} required minLength={8} />
             </div>
-            {pwdError && <p style={{ color: '#ef4444', fontSize: '0.875rem', marginBottom: '0.75rem' }}>{pwdError}</p>}
-            {pwdMsg && <p style={{ color: '#10b981', fontSize: '0.875rem', marginBottom: '0.75rem' }}>{pwdMsg}</p>}
-            <button type="submit" className="btn btn-primary">Update Password</button>
+            {pwdError && <p className="error-msg">{pwdError}</p>}
+            {pwdMsg && <p className="success-msg">{pwdMsg}</p>}
+            <SpecularButton type="submit" size="sm">Update Password</SpecularButton>
           </form>
         )}
-      </div>
+      </section>
 
-      {/* Connected Platforms */}
-      <div style={sectionStyle}>
-        <div style={sectionTitle}><Link2 size={18} /> Connected Platforms</div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+      <section className="form-section">
+        <div style={sectionTitle}><Link2 size={17} /> Connected Platforms</div>
+        <div className="structured-list">
           {[
             { label: 'GitHub', value: user?.githubUsername, path: '/profile' },
             { label: 'Codeforces', value: user?.codeforcesHandle, path: '/profile' },
@@ -156,84 +151,88 @@ function ManageAccount() {
             { label: 'Stack Overflow', value: user?.stackoverflowId ? `#${user.stackoverflowId}` : null, path: '/profile' },
             { label: 'WakaTime', value: user?.wakatimeConfiguredAt ? 'Configured' : null, path: '/profile' },
           ].map(({ label, value, path }) => (
-            <div key={label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.9rem' }}>
+            <div key={label} className="structured-row" style={{ fontSize: '0.88rem' }}>
               <div>
-                <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{label}</span>
+                <span style={{ fontWeight: 500, color: 'var(--text-primary)' }}>{label}</span>
                 <span style={{ color: 'var(--text-muted)', marginLeft: '0.75rem' }}>
-                  {value || <em style={{ opacity: 0.5 }}>Not connected</em>}
+                  {value || 'Not configured'}
                 </span>
               </div>
-              <Link to={path} style={{ color: 'var(--accent)', fontSize: '0.8rem', textDecoration: 'none' }}>Manage →</Link>
+              <Link to={path} style={{ color: 'var(--accent-hover)', fontSize: '0.82rem', fontWeight: 500 }}>
+                Configure
+              </Link>
             </div>
           ))}
         </div>
-      </div>
+      </section>
 
-      {/* Danger Zone */}
-      <div style={{ ...sectionStyle, border: '1px solid rgba(239, 68, 68, 0.4)' }}>
-        <div style={{ ...sectionTitle, color: '#ef4444' }}><Trash2 size={18} /> Danger Zone</div>
-        <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '1rem' }}>
-          Permanently delete your account, all sync data, and all activity history. This cannot be undone.
+      <section className="form-section">
+        <div style={{ ...sectionTitle, color: 'var(--error)' }}><Trash2 size={17} /> Delete Account</div>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', marginBottom: '1rem' }}>
+          Permanently remove your account, connected credentials, and historical snapshots. This action cannot be undone.
         </p>
         <button
-          className="btn"
-          style={{ background: 'rgba(239,68,68,0.1)', color: '#ef4444', border: '1px solid rgba(239,68,68,0.4)' }}
+          type="button"
+          className="btn btn-sm"
+          style={{ background: 'rgba(239, 68, 68, 0.1)', color: '#fca5a5', border: '1px solid rgba(239, 68, 68, 0.35)' }}
           onClick={() => setShowDeleteModal(true)}
         >
           Delete Account
         </button>
-      </div>
+      </section>
 
-      {/* Delete Confirmation Modal */}
       {showDeleteModal && (
         <div style={{
           position: 'fixed', inset: 0,
-          background: 'rgba(0,0,0,0.7)',
+          background: 'rgba(0,0,0,0.72)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           zIndex: 1000, padding: '1rem',
         }}>
           <div style={{
-            background: 'var(--bg-card)',
+            background: 'var(--bg-surface)',
             border: '1px solid rgba(239,68,68,0.4)',
-            borderRadius: '16px',
-            padding: '2rem',
+            borderRadius: 'var(--r-lg)',
+            padding: '1.75rem',
             maxWidth: '440px',
             width: '100%',
           }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem', color: '#ef4444' }}>
-              <AlertTriangle size={22} />
-              <h3 style={{ margin: 0, fontWeight: 700 }}>Delete Account Permanently</h3>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.85rem', color: 'var(--error)' }}>
+              <AlertTriangle size={20} />
+              <h3 style={{ margin: 0, fontWeight: 600 }}>Delete Account Permanently</h3>
             </div>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '1rem' }}>
-              This will permanently delete:
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', marginBottom: '0.85rem' }}>
+              Confirming this action will permanently erase:
             </p>
-            <ul style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', marginBottom: '1.25rem', paddingLeft: '1.25rem', lineHeight: 1.8 }}>
-              <li>Your account and all credentials</li>
-              <li>All synced platform data</li>
-              <li>Your entire activity history</li>
+            <ul style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '1.25rem', paddingLeft: '1.25rem', lineHeight: 1.75 }}>
+              <li>Your account and stored credentials</li>
+              <li>All synced platform telemetry</li>
+              <li>Your entire daily snapshot history</li>
             </ul>
-            <div className="form-group" style={{ marginBottom: '1rem' }}>
-              <label style={{ fontSize: '0.875rem', color: 'var(--text-secondary)' }}>Enter your password to confirm</label>
+            <div className="form-group">
+              <label htmlFor="delete-confirm-pwd">Enter your password to confirm</label>
               <input
+                id="delete-confirm-pwd"
                 className="form-input"
                 type="password"
-                placeholder="enter password to confirm"
+                placeholder="Password"
                 value={deletePwd}
                 onChange={(e) => setDeletePwd(e.target.value)}
                 autoFocus
               />
             </div>
-            {deleteError && <p style={{ color: '#ef4444', fontSize: '0.875rem', marginBottom: '0.75rem' }}>{deleteError}</p>}
+            {deleteError && <p className="error-msg">{deleteError}</p>}
             <div style={{ display: 'flex', gap: '0.75rem' }}>
               <button
+                type="button"
                 className="btn"
-                style={{ background: 'rgba(239,68,68,0.15)', color: '#ef4444', border: '1px solid rgba(239,68,68,0.4)', flex: 1 }}
+                style={{ background: 'rgba(239,68,68,0.15)', color: '#fca5a5', border: '1px solid rgba(239,68,68,0.4)', flex: 1 }}
                 onClick={handleDelete}
                 disabled={deleting}
               >
                 {deleting ? 'Deleting...' : 'Delete Permanently'}
               </button>
               <button
+                type="button"
                 className="btn btn-secondary"
                 onClick={() => { setShowDeleteModal(false); setDeletePwd(''); setDeleteError(''); }}
                 style={{ flex: 1 }}

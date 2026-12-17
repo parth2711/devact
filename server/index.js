@@ -15,7 +15,7 @@ try {
   process.exit(1);
 }
 
-const app = createApp();
+const app = createApp({ dbMiddleware: require('./middleware/database') });
 
 connectDB().catch((err) => {
   console.error('[DB] Eager connection error:', err.message);
