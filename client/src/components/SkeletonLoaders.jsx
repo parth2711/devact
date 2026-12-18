@@ -88,7 +88,7 @@ export function DashboardSkeleton() {
             </div>
             <Bone width="100%" height="12px" style={{ marginBottom: '0.4rem' }} />
             <Bone width="80%" height="12px" style={{ marginBottom: '1rem' }} />
-            <Bone width="90px" height="22px" borderRadius="20px" />
+            <Bone width="90px" height="22px" borderRadius="4px" />
           </div>
         ))}
       </div>

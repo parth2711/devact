@@ -1,6 +1,12 @@
 # Dependencies
 node_modules/
 
+# Vite cache and build logs
+.vite/
+client/.vite/
+*_err.txt
+client/build_err.txt
+
 # Environment variables
 .env
 
@@ -12,6 +18,10 @@ build/
 logs/
 *.log
 npm-debug.log*
+
+# Ad-hoc scratch and local debugging scripts
+scratch/
+scripts/
 
 # OS files
 .DS_Store

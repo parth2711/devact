@@ -3,6 +3,19 @@ const { syncUserData } = require('../services/sync.service');
 
 const SYNC_COOLDOWN_MS = 5 * 60 * 1000; // 5 minutes
 
+function getCooldownMeta(lastFullSync) {
+  if (!lastFullSync) {
+    return { cooldownRemainingSeconds: 0, resetAt: null };
+  }
+  const lastMs = new Date(lastFullSync).getTime();
+  const resetMs = lastMs + SYNC_COOLDOWN_MS;
+  const remainingMs = Math.max(0, resetMs - Date.now());
+  return {
+    cooldownRemainingSeconds: Math.ceil(remainingMs / 1000),
+    resetAt: remainingMs > 0 ? new Date(resetMs).toISOString() : null,
+  };
+}
+
 // @desc    Trigger manual sync for logged-in user
 // @route   POST /api/sync/now
 // @access  Private
@@ -13,11 +26,15 @@ const triggerSync = async (req, res) => {
     // Check rate limit via lastFullSync
     const existing = await SyncData.findOne({ userId });
     if (existing && existing.lastFullSync) {
-      const elapsed = Date.now() - new Date(existing.lastFullSync).getTime();
-      if (elapsed < SYNC_COOLDOWN_MS) {
-        const minutesLeft = Math.ceil((SYNC_COOLDOWN_MS - elapsed) / 60000);
+      const { cooldownRemainingSeconds, resetAt } = getCooldownMeta(existing.lastFullSync);
+      if (cooldownRemainingSeconds > 0) {
+        const mins = Math.floor(cooldownRemainingSeconds / 60);
+        const secs = cooldownRemainingSeconds % 60;
+        const formatted = mins > 0 ? `${mins}m ${secs}s` : `${secs}s`;
         return res.status(429).json({
-          message: `Sync is rate limited. Try again in ${minutesLeft} minute(s).`,
+          message: `Sync is rate limited. Resets in ${formatted}.`,
+          retryAfterSeconds: cooldownRemainingSeconds,
+          resetAt,
           lastSyncedAt: existing.lastFullSync,
         });
       }
@@ -26,8 +43,15 @@ const triggerSync = async (req, res) => {
     // Await sync before responding. Vercel freezes background execution
     // the moment res.json() is called, so fire-and-forget will fail.
     try {
-      await syncUserData(userId);
-      res.json({ message: 'Sync complete', syncing: false });
+      const updated = await syncUserData(userId);
+      const { cooldownRemainingSeconds, resetAt } = getCooldownMeta(updated?.lastFullSync || new Date());
+      res.json({
+        message: 'Sync complete',
+        syncing: false,
+        lastFullSync: updated?.lastFullSync || new Date().toISOString(),
+        cooldownRemainingSeconds,
+        resetAt,
+      });
     } catch (err) {
       console.error(`[Sync] Manual sync failed for ${userId}:`, err.message);
       res.status(500).json({ message: 'Background sync failed.' });
@@ -48,15 +72,21 @@ const getSyncStatus = async (req, res) => {
       return res.json({
         synced: false,
         lastFullSync: null,
+        cooldownRemainingSeconds: 0,
+        resetAt: null,
         github: null,
         codeforces: null,
         leetcode: null,
       });
     }
 
+    const { cooldownRemainingSeconds, resetAt } = getCooldownMeta(syncData.lastFullSync);
+
     res.json({
       synced: true,
       lastFullSync: syncData.lastFullSync,
+      cooldownRemainingSeconds,
+      resetAt,
       github: syncData.github?.lastSyncedAt || null,
       codeforces: syncData.codeforces?.lastSyncedAt || null,
       leetcode: syncData.leetcode?.lastSyncedAt || null,
@@ -66,4 +96,4 @@ const getSyncStatus = async (req, res) => {
   }
 };
 
-module.exports = { triggerSync, getSyncStatus };
+module.exports = { triggerSync, getSyncStatus, getCooldownMeta, SYNC_COOLDOWN_MS };

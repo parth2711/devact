@@ -1,7 +1,7 @@
 const User = require('../models/User');
 const SyncData = require('../models/SyncData');
 const DailySnapshot = require('../models/DailySnapshot');
-const { getUserStats, getUserRepos, getUserActivity } = require('./github.service');
+const { getUserStats, getUserRepos, getUserActivity, resolveGithubToken } = require('./github.service');
 const { getUserInfo, getSubmissions, getRatingHistory, getFailedProblems } = require('./codeforces.service');
 const { getLeetCodeStats, getRecentFailedSubmissions, getRecentSubmissions } = require('./leetcode.service');
 const { getWakatimeStats } = require('./wakatime.service');
@@ -23,7 +23,7 @@ function withTimeout(promise, ms = API_TIMEOUT_MS, label = 'API call') {
 }
 
 async function syncUserData(userId) {
-  const user = await User.findById(userId).select('+wakatimeApiKey');
+  const user = await User.findById(userId).select('+wakatimeApiKey +githubAccessToken');
   if (!user) throw new Error('User not found');
 
   let syncData = await SyncData.findOne({ userId });
@@ -35,13 +35,21 @@ async function syncUserData(userId) {
 
   if (user.githubUsername) {
     try {
-      const token = process.env.GITHUB_TOKEN;
-      const [stats, repos, activity] = await Promise.all([
+      const token = resolveGithubToken(user);
+      const [statsRes, reposRes, activityRes] = await Promise.allSettled([
         withTimeout(getUserStats(user.githubUsername, token), API_TIMEOUT_MS, 'GitHub stats'),
         withTimeout(getUserRepos(user.githubUsername, token), API_TIMEOUT_MS, 'GitHub repos'),
         withTimeout(getUserActivity(user.githubUsername, token), API_TIMEOUT_MS, 'GitHub activity'),
       ]);
-      syncData.github = { stats, repos, activity, lastSyncedAt: now };
+      const stats = statsRes.status === 'fulfilled' ? statsRes.value : syncData.github?.stats || null;
+      const repos = reposRes.status === 'fulfilled' ? reposRes.value : syncData.github?.repos || [];
+      const activity = activityRes.status === 'fulfilled' ? activityRes.value : syncData.github?.activity || [];
+      if (stats || repos.length > 0 || activity.length > 0) {
+        syncData.github = { stats, repos, activity, lastSyncedAt: now };
+      } else {
+        const firstErr = [statsRes, reposRes, activityRes].find((r) => r.status === 'rejected')?.reason;
+        if (firstErr) console.error(`[Sync] GitHub failed for ${user.githubUsername}:`, firstErr.message);
+      }
     } catch (err) {
       console.error(`[Sync] GitHub failed for ${user.githubUsername}:`, err.message);
     }
@@ -83,7 +91,7 @@ async function syncUserData(userId) {
   const soPromise = soId
     ? withTimeout(getStackOverflowStats(soId), API_TIMEOUT_MS, 'StackOverflow stats')
     : Promise.resolve(undefined);
-  const packagesPromise = (npmList.length > 0 || pypiList.length > 0) 
+  const packagesPromise = (npmList.length > 0 || pypiList.length > 0)
     ? withTimeout(getPackageStats(npmList, pypiList), API_TIMEOUT_MS, 'Package stats')
     : Promise.resolve(undefined);
 
@@ -145,73 +153,8 @@ async function syncUserData(userId) {
 
   // --- Compute Skill Decay ---
   try {
-    const lastTouched = new Map();
-
-    if (syncData.github?.repos) {
-      syncData.github.repos.forEach(r => {
-        if (r.language && r.updatedAt) {
-          const key = `lang:${r.language}`;
-          const current = lastTouched.get(key) || 0;
-          lastTouched.set(key, Math.max(current, new Date(r.updatedAt).getTime()));
-        }
-      });
-    }
-
-    if (syncData.leetcode?.recentSubmissions) {
-      syncData.leetcode.recentSubmissions.forEach(sub => {
-        if (sub.lang && sub.submittedAt) {
-          // Normalize lang name slightly if needed, e.g. "python3" -> "Python"
-          let l = sub.lang;
-          if (l === 'python3' || l === 'python') l = 'Python';
-          if (l === 'cpp') l = 'C++';
-          if (l === 'java') l = 'Java';
-          const key = `lang:${l}`;
-          const current = lastTouched.get(key) || 0;
-          lastTouched.set(key, Math.max(current, new Date(sub.submittedAt).getTime()));
-        }
-      });
-    }
-
-    if (syncData.codeforces?.submissions) {
-      syncData.codeforces.submissions.forEach(sub => {
-        if (sub.problem?.tags) {
-          const time = sub.time * 1000;
-          sub.problem.tags.forEach(tag => {
-            const key = `tag:${tag}`;
-            const current = lastTouched.get(key) || 0;
-            lastTouched.set(key, Math.max(current, time));
-          });
-        }
-      });
-    }
-
-    const decayItems = [];
-    const nowTime = now.getTime();
-    for (const [key, ts] of lastTouched.entries()) {
-      const daysSince = Math.floor((nowTime - ts) / (1000 * 60 * 60 * 24));
-      const isTag = key.startsWith('tag:');
-      const name = key.split(':')[1];
-      
-      let rec = '';
-      if (isTag) {
-        rec = `https://codeforces.com/problemset?tags=${encodeURIComponent(name)}`;
-      } else {
-        rec = `https://github.com/search?q=is:open+is:issue+label:"good+first+issue"+language:${encodeURIComponent(name)}`;
-      }
-      
-      decayItems.push({
-        name,
-        type: isTag ? 'tag' : 'language',
-        daysSince,
-        recommendation: rec,
-      });
-    }
-
-    // Sort by daysSince descending (most rusty first)
-    decayItems.sort((a, b) => b.daysSince - a.daysSince);
-
     syncData.skillDecay = {
-      items: decayItems,
+      items: computeSkillDecay(syncData, now),
       lastComputedAt: now,
     };
   } catch (err) {
@@ -335,4 +278,68 @@ async function syncAllUsers({
   };
 }
 
-module.exports = { syncUserData, syncAllUsers, withTimeout };
+/**
+ * Compute ordered skill decay recommendations from synced repositories and judge submissions.
+ */
+function computeSkillDecay(syncData, now = new Date()) {
+  const lastTouched = new Map();
+
+  if (syncData?.github?.repos) {
+    syncData.github.repos.forEach((r) => {
+      if (r.language && r.updatedAt) {
+        const key = `lang:${r.language}`;
+        const current = lastTouched.get(key) || 0;
+        lastTouched.set(key, Math.max(current, new Date(r.updatedAt).getTime()));
+      }
+    });
+  }
+
+  if (syncData?.leetcode?.recentSubmissions) {
+    syncData.leetcode.recentSubmissions.forEach((sub) => {
+      if (sub.lang && sub.submittedAt) {
+        let l = sub.lang;
+        if (l === 'python3' || l === 'python') l = 'Python';
+        if (l === 'cpp') l = 'C++';
+        if (l === 'java') l = 'Java';
+        const key = `lang:${l}`;
+        const current = lastTouched.get(key) || 0;
+        lastTouched.set(key, Math.max(current, new Date(sub.submittedAt).getTime()));
+      }
+    });
+  }
+
+  if (syncData?.codeforces?.submissions) {
+    syncData.codeforces.submissions.forEach((sub) => {
+      if (sub.problem?.tags) {
+        const time = sub.time * 1000;
+        sub.problem.tags.forEach((tag) => {
+          const key = `tag:${tag}`;
+          const current = lastTouched.get(key) || 0;
+          lastTouched.set(key, Math.max(current, time));
+        });
+      }
+    });
+  }
+
+  const decayItems = [];
+  const nowTime = now.getTime();
+  for (const [key, ts] of lastTouched.entries()) {
+    const daysSince = Math.floor((nowTime - ts) / (1000 * 60 * 60 * 24));
+    const isTag = key.startsWith('tag:');
+    const name = key.split(':')[1];
+    const recommendation = isTag
+      ? `https://codeforces.com/problemset?tags=${encodeURIComponent(name)}`
+      : `https://github.com/search?q=is:open+is:issue+label:"good+first+issue"+language:${encodeURIComponent(name)}`;
+
+    decayItems.push({
+      name,
+      type: isTag ? 'tag' : 'language',
+      daysSince,
+      recommendation,
+    });
+  }
+
+  return decayItems.sort((a, b) => b.daysSince - a.daysSince);
+}
+
+module.exports = { syncUserData, syncAllUsers, withTimeout, computeSkillDecay };

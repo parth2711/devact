@@ -25,6 +25,7 @@ const LANG_COLORS = {
 };
 
 function formatBytes(bytes) {
+  if (bytes === null || bytes === undefined || Number.isNaN(bytes)) return 'Unavailable';
   if (bytes === 0) return '0 B';
   const k = 1024;
   const sizes = ['B', 'KB', 'MB', 'GB'];
@@ -99,8 +100,11 @@ function RepoVisualizer() {
       const owner = user.githubUsername;
       const res = await API.post(`/repos/${owner}/${selectedRepo.name}/feedback`);
       setAiFeedback(res.data.feedback);
-    } catch {
-      setAiFeedback('Failed to generate repository feedback. Check server configuration and logs.');
+    } catch (err) {
+      setAiFeedback(
+        err.response?.data?.message ||
+          'Failed to generate repository feedback. Check server configuration and logs.'
+      );
     } finally {
       setGeneratingAI(false);
     }
@@ -298,8 +302,9 @@ function RepoVisualizer() {
             </div>
           </div>
 
-          <div className="repo-panel">
-            <h2 className="chart-title">Repository details</h2>
+          <BorderGlow borderRadius={10} glowIntensity={0.35} fillOpacity={0.08}>
+            <div className="repo-panel" style={{ marginBottom: 0, border: 'none', background: 'transparent' }}>
+              <h2 className="chart-title">Repository details</h2>
             {repoDetails.description && <p className="text-muted" style={{ marginBottom: '1rem' }}>{repoDetails.description}</p>}
 
             {repoDetails.topics?.length > 0 && (
@@ -311,7 +316,7 @@ function RepoVisualizer() {
             )}
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.85rem', fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
-              <div><strong style={{ color: 'var(--text-primary)' }}>Size:</strong> {formatBytes(repoDetails.size * 1024)}</div>
+              <div><strong style={{ color: 'var(--text-primary)' }}>Size:</strong> {repoDetails.size != null ? formatBytes(repoDetails.size * 1024) : 'Unavailable (cached)'}</div>
               <div><strong style={{ color: 'var(--text-primary)' }}>Default branch:</strong> {repoDetails.defaultBranch}</div>
               <div><strong style={{ color: 'var(--text-primary)' }}>Created:</strong> {new Date(repoDetails.createdAt).toLocaleDateString()}</div>
               <div><strong style={{ color: 'var(--text-primary)' }}>Updated:</strong> {new Date(repoDetails.updatedAt).toLocaleDateString()}</div>
@@ -344,46 +349,62 @@ function RepoVisualizer() {
                 <LatticeLoader label="Evaluating architecture" status="working" pattern="orbit" grid={3} />
               )}
             </div>
-          </div>
+            </div>
+          </BorderGlow>
 
           {aiFeedback && (
-            <div className="repo-panel">
-              <h2 className="chart-title">Architecture feedback</h2>
-              <div className="ai-markdown">
-                <ReactMarkdown>{aiFeedback}</ReactMarkdown>
-              </div>
-              <p style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: '1rem' }}>
-                Generated on demand, not stored, based on public repository metadata.
-              </p>
+            <div style={{ marginTop: '1.25rem' }}>
+              <BorderGlow borderRadius={10} glowIntensity={0.35} fillOpacity={0.08}>
+                <div className="repo-panel" style={{ marginBottom: 0, border: 'none', background: 'transparent' }}>
+                  <h2 className="chart-title">Architecture feedback</h2>
+                  <div className="ai-markdown">
+                    <ReactMarkdown>{aiFeedback}</ReactMarkdown>
+                  </div>
+                  <p style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: '1rem' }}>
+                    Generated on demand, not stored, based on public repository metadata.
+                  </p>
+                </div>
+              </BorderGlow>
             </div>
           )}
 
-          <div style={{ display: 'grid', gridTemplateColumns: languageData.length > 0 ? 'minmax(0, 1.4fr) minmax(0, 1fr)' : '1fr', gap: '1.25rem' }}>
-            <div className="repo-panel" style={{ height: '300px', display: 'flex', flexDirection: 'column' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: languageData.length > 0 ? 'minmax(0, 1.4fr) minmax(0, 1fr)' : '1fr', gap: '1.25rem', marginTop: '1.25rem' }}>
+            <BorderGlow borderRadius={10} glowIntensity={0.35} fillOpacity={0.08}>
+              <div className="repo-panel" style={{ height: '300px', display: 'flex', flexDirection: 'column', marginBottom: 0, border: 'none', background: 'transparent' }}>
               <h2 className="chart-title">Commit activity (last 52 weeks)</h2>
               <div style={{ flex: 1, minHeight: 0 }}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={activityData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="colorCommits" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.35} />
-                        <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <XAxis dataKey="week" stroke="#71717a" fontSize={11} tickLine={false} axisLine={false} />
-                    <YAxis stroke="#71717a" fontSize={11} tickLine={false} axisLine={false} />
-                    <Tooltip
-                      contentStyle={{ backgroundColor: '#18181b', border: '1px solid rgba(255,255,255,0.14)', borderRadius: '6px' }}
-                      itemStyle={{ color: '#fafafa' }}
-                    />
-                    <Area type="monotone" dataKey="commits" stroke="#3b82f6" fillOpacity={1} fill="url(#colorCommits)" />
-                  </AreaChart>
-                </ResponsiveContainer>
+                {activityData.length > 0 ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={activityData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                      <defs>
+                        <linearGradient id="colorCommits" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.35} />
+                          <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
+                        </linearGradient>
+                      </defs>
+                      <XAxis dataKey="week" stroke="#71717a" fontSize={11} tickLine={false} axisLine={false} />
+                      <YAxis stroke="#71717a" fontSize={11} tickLine={false} axisLine={false} />
+                      <Tooltip
+                        contentStyle={{ backgroundColor: '#18181b', border: '1px solid rgba(255,255,255,0.14)', borderRadius: '6px' }}
+                        itemStyle={{ color: '#fafafa' }}
+                      />
+                      <Area type="monotone" dataKey="commits" stroke="#3b82f6" fillOpacity={1} fill="url(#colorCommits)" />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.84rem', padding: '0 1rem' }}>
+                    {repoDetails.fromCache
+                      ? 'Showing cached repository summary because live GitHub API quota is exhausted or token needs renewal. Reconnect GitHub in Profile or update GITHUB_TOKEN.'
+                      : 'GitHub has not published 52-week participation stats for this repository yet.'}
+                  </div>
+                )}
               </div>
-            </div>
+              </div>
+            </BorderGlow>
 
             {languageData.length > 0 && (
-              <div className="repo-panel" style={{ height: '300px', display: 'flex', flexDirection: 'column' }}>
+              <BorderGlow borderRadius={10} glowIntensity={0.35} fillOpacity={0.08}>
+                <div className="repo-panel" style={{ height: '300px', display: 'flex', flexDirection: 'column', marginBottom: 0, border: 'none', background: 'transparent' }}>
                 <h2 className="chart-title">Languages</h2>
                 <div style={{ flex: 1, minHeight: 0 }}>
                   <ResponsiveContainer width="100%" height="100%">
@@ -409,14 +430,19 @@ function RepoVisualizer() {
                     </PieChart>
                   </ResponsiveContainer>
                 </div>
-              </div>
+                </div>
+              </BorderGlow>
             )}
           </div>
 
           {repoDetails.tree && (
-            <div className="repo-panel" style={{ maxHeight: '400px', overflowY: 'auto' }}>
-              <h2 className="chart-title">Repository structure</h2>
-              <RepositoryTree key={repoDetails.name} tree={repoDetails.tree} />
+            <div style={{ marginTop: '1.25rem' }}>
+              <BorderGlow borderRadius={10} glowIntensity={0.35} fillOpacity={0.08}>
+                <div className="repo-panel" style={{ maxHeight: '400px', overflowY: 'auto', marginBottom: 0, border: 'none', background: 'transparent' }}>
+                  <h2 className="chart-title">Repository structure</h2>
+                  <RepositoryTree key={repoDetails.name} tree={repoDetails.tree} />
+                </div>
+              </BorderGlow>
             </div>
           )}
         </>

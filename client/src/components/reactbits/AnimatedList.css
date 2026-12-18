@@ -47,7 +47,7 @@
 }
 
 .animated-list__viewport::-webkit-scrollbar {
-  width: 6px;
+  width: 5px;
 }
 
 .animated-list__viewport::-webkit-scrollbar-track {
@@ -55,8 +55,12 @@
 }
 
 .animated-list__viewport::-webkit-scrollbar-thumb {
-  border-radius: 3px;
-  background: var(--al-thumb);
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.animated-list__viewport::-webkit-scrollbar-thumb:hover {
+  background: rgba(96, 165, 250, 0.48);
 }
 
 .animated-list__viewport--bare {

@@ -1,26 +1,11 @@
-const GITHUB_API = 'https://api.github.com';
-
-function headers(token) {
-  const h = { Accept: 'application/vnd.github+json', 'User-Agent': 'DevAct' };
-  if (token) h.Authorization = `Bearer ${token}`;
-  return h;
-}
-
-async function ghFetch(endpoint, token) {
-  const res = await fetch(`${GITHUB_API}${endpoint}`, { headers: headers(token) });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.message || `GitHub API error: ${res.status}`);
-  }
-  return res.json();
-}
+const { githubFetch } = require('./github.service');
 
 /**
  * Get language breakdown for a specific repo.
  * Returns { JavaScript: 45000, Python: 12000, ... } (bytes per language)
  */
 async function getRepoLanguages(owner, repo, token) {
-  return ghFetch(`/repos/${owner}/${repo}/languages`, token);
+  return githubFetch(`/repos/${owner}/${repo}/languages`, token);
 }
 
 /**
@@ -28,10 +13,10 @@ async function getRepoLanguages(owner, repo, token) {
  * Returns array of { week, total, days[] }
  */
 async function getRepoCommitActivity(owner, repo, token) {
-  const data = await ghFetch(`/repos/${owner}/${repo}/stats/participation`, token);
+  const data = await githubFetch(`/repos/${owner}/${repo}/stats/participation`, token);
   return {
-    owner: data.owner || [],
-    all: data.all || [],
+    owner: Array.isArray(data?.owner) ? data.owner : [],
+    all: Array.isArray(data?.all) ? data.all : [],
   };
 }
 
@@ -39,7 +24,7 @@ async function getRepoCommitActivity(owner, repo, token) {
  * Get detailed info for a specific repo.
  */
 async function getRepoDetails(owner, repo, token) {
-  const data = await ghFetch(`/repos/${owner}/${repo}`, token);
+  const data = await githubFetch(`/repos/${owner}/${repo}`, token);
   return {
     name: data.name,
     fullName: data.full_name,
@@ -65,7 +50,7 @@ async function getRepoDetails(owner, repo, token) {
 async function getRepoTree(owner, repo, branch, token) {
   if (!branch) branch = 'main';
   // Attempt to fetch recursive tree from github
-  const data = await ghFetch(`/repos/${owner}/${repo}/git/trees/${branch}?recursive=1`, token);
+  const data = await githubFetch(`/repos/${owner}/${repo}/git/trees/${branch}?recursive=1`, token);
   return data.tree || [];
 }
 
@@ -74,11 +59,11 @@ async function getRepoTree(owner, repo, branch, token) {
  * Returns sorted array: [{ language, bytes, percentage }]
  */
 async function getAggregateLanguages(username, token) {
-  const repos = await ghFetch(`/users/${username}/repos?per_page=30&type=owner&sort=pushed`, token);
+  const repos = await githubFetch(`/users/${username}/repos?per_page=30&type=owner&sort=pushed`, token);
   const langTotals = {};
 
   const langPromises = repos.map((repo) =>
-    ghFetch(`/repos/${repo.full_name}/languages`, token).catch(() => ({}))
+    githubFetch(`/repos/${repo.full_name}/languages`, token).catch(() => ({}))
   );
 
   const results = await Promise.allSettled(langPromises);

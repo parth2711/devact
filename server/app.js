@@ -56,8 +56,9 @@ function createApp({ dbMiddleware, validate = true } = {}) {
     validateEnv();
   }
 
-  const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
+  const FRONTEND_URL = (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, '');
   const app = express();
+  app.set('trust proxy', 1);
 
   // ── Security ──
   app.use(helmet({

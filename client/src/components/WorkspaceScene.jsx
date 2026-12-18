@@ -56,7 +56,19 @@ function ReportBody({ report, stats, snapshots, preview }) {
             ))}
           </div>
         )}
-        <ActivityHistory platform={report.key} snapshots={snapshots} />
+        <ActivityHistory
+          platform={report.key}
+          snapshots={snapshots}
+          fallbackValue={
+            report.key === 'github'
+              ? stats.totalStars
+              : report.key === 'codeforces'
+              ? stats.rating
+              : report.key === 'leetcode'
+              ? stats.totalSolved
+              : null
+          }
+        />
       </>
     );
   }

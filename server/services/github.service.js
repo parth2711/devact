@@ -1,18 +1,36 @@
 const GITHUB_API = 'https://api.github.com';
 
+function resolveGithubToken(user) {
+  return user?.getDecryptedGithubToken?.() || process.env.GITHUB_TOKEN || null;
+}
+
 /**
- * Make an authenticated request to the GitHub API.
+ * Make an authenticated request to the GitHub API, falling back gracefully
+ * if a stale user OAuth token returns 401.
  */
 async function githubFetch(endpoint, token) {
-  const headers = {
-    Accept: 'application/vnd.github+json',
-    'User-Agent': 'DevAct',
+  const attempt = async (authToken) => {
+    const headers = {
+      Accept: 'application/vnd.github+json',
+      'User-Agent': 'DevAct',
+    };
+    if (authToken) {
+      headers.Authorization = `Bearer ${authToken}`;
+    }
+    return fetch(`${GITHUB_API}${endpoint}`, { headers });
   };
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
 
-  const res = await fetch(`${GITHUB_API}${endpoint}`, { headers });
+  let res = await attempt(token);
+
+  if ((res.status === 401 || res.status === 403) && token) {
+    const serverToken = process.env.GITHUB_TOKEN;
+    if (serverToken && serverToken !== token) {
+      res = await attempt(serverToken);
+    }
+    if (res.status === 401 || res.status === 403) {
+      res = await attempt(null);
+    }
+  }
 
   if (!res.ok) {
     const error = await res.json().catch(() => ({}));
@@ -125,7 +143,8 @@ function formatPayload(event) {
  * Requires a GitHub token with read:user scope.
  */
 async function getContributionCalendar(username, token) {
-  if (!token) return null;
+  const tokensToTry = [...new Set([token, process.env.GITHUB_TOKEN].filter(Boolean))];
+  if (tokensToTry.length === 0) return null;
 
   const query = `
     query($username: String!) {
@@ -145,26 +164,30 @@ async function getContributionCalendar(username, token) {
     }
   `;
 
-  const res = await fetch('https://api.github.com/graphql', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-      'User-Agent': 'DevAct',
-    },
-    body: JSON.stringify({ query, variables: { username } }),
-  });
+  for (const authToken of tokensToTry) {
+    const res = await fetch('https://api.github.com/graphql', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${authToken}`,
+        'Content-Type': 'application/json',
+        'User-Agent': 'DevAct',
+      },
+      body: JSON.stringify({ query, variables: { username } }),
+    });
 
-  if (!res.ok) return null;
+    if (!res.ok) continue;
 
-  const data = await res.json();
-  const calendar = data.data?.user?.contributionsCollection?.contributionCalendar;
-  if (!calendar) return null;
+    const data = await res.json();
+    const calendar = data.data?.user?.contributionsCollection?.contributionCalendar;
+    if (calendar) {
+      return {
+        totalContributions: calendar.totalContributions,
+        weeks: calendar.weeks,
+      };
+    }
+  }
 
-  return {
-    totalContributions: calendar.totalContributions,
-    weeks: calendar.weeks,
-  };
+  return null;
 }
 
-module.exports = { getUserRepos, getUserActivity, getUserStats, getContributionCalendar };
+module.exports = { getUserRepos, getUserActivity, getUserStats, getContributionCalendar, resolveGithubToken, githubFetch };

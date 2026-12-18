@@ -1,14 +1,21 @@
 import { useState } from 'react';
-import { Link, useNavigate, Navigate } from 'react-router-dom';
+import { Link, useNavigate, Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import GithubIcon from '../components/GithubIcon';
 import CursorGrid from '../components/reactbits/CursorGrid';
 import SplitText from '../components/reactbits/SplitText';
 import SpecularButton from '../components/reactbits/SpecularButton';
 
+const OAUTH_ERRORS = {
+  oauth_failed: 'GitHub authentication failed. Please try again or sign in with email.',
+  oauth_unconfigured: 'GitHub OAuth is not configured on the server.',
+};
+
 function Login() {
+  const [searchParams] = useSearchParams();
+  const oauthError = OAUTH_ERRORS[searchParams.get('error')] || '';
   const [formData, setFormData] = useState({ email: '', password: '' });
-  const [error, setError] = useState('');
+  const [error, setError] = useState(oauthError);
   const [loading, setLoading] = useState(false);
   const { login, user, loading: authLoading } = useAuth();
   const navigate = useNavigate();

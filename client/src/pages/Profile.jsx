@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import API from '../api/axios';
 import { Check, CheckCircle, Circle } from 'lucide-react';
@@ -7,6 +8,14 @@ import KeyReveal from '../components/reactbits/KeyReveal';
 import SpecularButton from '../components/reactbits/SpecularButton';
 import LatticeLoader from '../components/reactbits/LatticeLoader';
 import SplitText from '../components/reactbits/SplitText';
+import BorderGlow from '../components/reactbits/BorderGlow';
+import Counter from '../components/reactbits/Counter';
+
+const CONNECT_ERRORS = {
+  session_missing: 'GitHub connection session expired. Please click Connect via OAuth again.',
+  oauth_unconfigured: 'GitHub OAuth is not configured on the server.',
+  oauth_failed: 'GitHub connection failed. Please try again.',
+};
 
 function SetupProgress({ user, formData }) {
   const steps = [
@@ -23,7 +32,9 @@ function SetupProgress({ user, formData }) {
     <div style={{ background: 'var(--bg-base)', border: '1px solid var(--border)', borderRadius: 'var(--r-md)', padding: '1rem 1.25rem', marginBottom: '1.5rem' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem' }}>
         <span style={{ fontSize: '0.82rem', fontWeight: 500, color: 'var(--text-secondary)' }}>Integration setup</span>
-        <span style={{ fontSize: '0.82rem', color: pct === 100 ? 'var(--success)' : 'var(--text-muted)', fontWeight: 500 }}>{done}/{total} connected</span>
+        <span style={{ fontSize: '0.82rem', color: pct === 100 ? 'var(--success)' : 'var(--text-muted)', fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
+          <Counter value={done} fontSize={13} fontWeight={600} color={pct === 100 ? '#22c55e' : '#a1a1aa'} />/{total} connected
+        </span>
       </div>
       <div style={{ height: '4px', background: 'var(--border)', borderRadius: '2px', marginBottom: '0.75rem' }}>
         <div style={{ width: `${pct}%`, height: '100%', borderRadius: '2px', background: pct === 100 ? 'var(--success)' : 'var(--accent)', transition: 'width 0.3s ease' }} />
@@ -41,6 +52,8 @@ function SetupProgress({ user, formData }) {
 
 function Profile() {
   const { user, updateProfile } = useAuth();
+  const [searchParams] = useSearchParams();
+  const initialErr = CONNECT_ERRORS[searchParams.get('error')] || '';
   const [formData, setFormData] = useState({
     name: user?.name || '',
     username: user?.username || '',
@@ -53,7 +66,7 @@ function Profile() {
     npmPackages: user?.npmPackages ? user.npmPackages.join(', ') : '',
     pypiPackages: user?.pypiPackages ? user.pypiPackages.join(', ') : '',
   });
-  const [status, setStatus] = useState({ type: '', message: '' });
+  const [status, setStatus] = useState(initialErr ? { type: 'error', message: initialErr } : { type: '', message: '' });
   const [saving, setSaving] = useState(false);
 
   const [verifyModalOpen, setVerifyModalOpen] = useState(false);
@@ -141,7 +154,8 @@ function Profile() {
 
   return (
     <div className="page profile-page">
-      <div className="profile-card">
+      <BorderGlow borderRadius={10} glowIntensity={0.35} fillOpacity={0.08} style={{ width: '100%', maxWidth: '600px' }}>
+        <div className="profile-card" style={{ border: 'none', background: 'transparent' }}>
         <SplitText
           text="Profile Settings"
           tag="h2"
@@ -367,10 +381,12 @@ function Profile() {
           </SpecularButton>
         </form>
       </div>
+      </BorderGlow>
 
       {verifyModalOpen && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.72)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '1rem' }}>
-          <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-strong)', padding: '1.75rem', borderRadius: 'var(--r-lg)', maxWidth: '440px', width: '100%' }}>
+          <BorderGlow borderRadius={10} glowIntensity={0.45} fillOpacity={0.1} style={{ maxWidth: '440px', width: '100%' }}>
+          <div style={{ background: 'transparent', padding: '1.75rem', width: '100%' }}>
             <h3 style={{ margin: '0 0 0.75rem 0', color: 'var(--text-primary)' }}>Verify Codeforces Account</h3>
             <p style={{ color: 'var(--text-secondary)', lineHeight: 1.55, marginBottom: '1.25rem', fontSize: '0.9rem' }}>
               To confirm ownership of <strong>{user?.codeforcesHandle}</strong>, temporarily set your Codeforces First Name or Last Name to the token below:
@@ -420,6 +436,7 @@ function Profile() {
               </button>
             </div>
           </div>
+          </BorderGlow>
         </div>
       )}
     </div>

@@ -28,12 +28,8 @@ jobs:
           node-version: 20
           cache: 'npm'
 
-      - name: Install root dependencies
-        run: npm ci || npm install
-
-      - name: Install server dependencies
-        working-directory: server
-        run: npm ci || npm install
+      - name: Install workspace dependencies
+        run: npm install
 
       - name: Run automated test suite
         run: npm test
@@ -48,7 +44,7 @@ jobs:
           MONGO_URI: mongodb://localhost:27017/test_devact
 
   build:
-    name: Frontend Build
+    name: Frontend Build & Lint
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -60,13 +56,8 @@ jobs:
           node-version: 20
           cache: 'npm'
 
-      - name: Install root dependencies
-        run: npm ci || npm install
+      - name: Install workspace dependencies
+        run: npm install
 
-      - name: Install client dependencies
-        working-directory: client
-        run: npm ci || npm install
-
-      - name: Build frontend
-        working-directory: client
+      - name: Build frontend workspace
         run: npm run build
