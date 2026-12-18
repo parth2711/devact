@@ -84,6 +84,10 @@ const userSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    githubAccessToken: {
+      type: String,
+      select: false,
+    },
     stackoverflowId: {
       type: String,
       trim: true,
@@ -116,7 +120,31 @@ const userSchema = new mongoose.Schema(
   }
 );
 
-// Hash password and encrypt WakaTime key before saving
+function encryptSecret(plainText) {
+  const iv = crypto.randomBytes(16);
+  const cipher = crypto.createCipheriv('aes-256-cbc', Buffer.from(process.env.ENCRYPTION_KEY), iv);
+  let encrypted = cipher.update(plainText);
+  encrypted = Buffer.concat([encrypted, cipher.final()]);
+  return iv.toString('hex') + ':' + encrypted.toString('hex');
+}
+
+function decryptSecret(cipherText, userId, label) {
+  if (!cipherText) return null;
+  try {
+    const textParts = cipherText.split(':');
+    const iv = Buffer.from(textParts.shift(), 'hex');
+    const encryptedText = Buffer.from(textParts.join(':'), 'hex');
+    const decipher = crypto.createDecipheriv('aes-256-cbc', Buffer.from(process.env.ENCRYPTION_KEY), iv);
+    let decrypted = decipher.update(encryptedText);
+    decrypted = Buffer.concat([decrypted, decipher.final()]);
+    return decrypted.toString();
+  } catch {
+    console.warn(`[Encryption] Failed to decrypt ${label} for user ${userId}. Returning null.`);
+    return null;
+  }
+}
+
+// Hash password and encrypt secrets before saving
 userSchema.pre('save', async function (next) {
   if (this.isModified('password') && this.password) {
     const salt = await bcrypt.genSalt(10);
@@ -124,13 +152,14 @@ userSchema.pre('save', async function (next) {
   }
 
   // Encrypt WakaTime API key via AES-256-CBC
-  if (this.isModified('wakatimeApiKey') && this.wakatimeApiKey) {
-    const iv = crypto.randomBytes(16);
-    const cipher = crypto.createCipheriv('aes-256-cbc', Buffer.from(process.env.ENCRYPTION_KEY), iv);
-    let encrypted = cipher.update(this.wakatimeApiKey);
-    encrypted = Buffer.concat([encrypted, cipher.final()]);
-    this.wakatimeApiKey = iv.toString('hex') + ':' + encrypted.toString('hex');
+  if (this.isModified('wakatimeApiKey') && this.wakatimeApiKey && !this.wakatimeApiKey.includes(':')) {
+    this.wakatimeApiKey = encryptSecret(this.wakatimeApiKey);
     this.wakatimeConfiguredAt = new Date(); // Reset configured timer on new key
+  }
+
+  // Encrypt GitHub OAuth access token via AES-256-CBC
+  if (this.isModified('githubAccessToken') && this.githubAccessToken && !this.githubAccessToken.includes(':')) {
+    this.githubAccessToken = encryptSecret(this.githubAccessToken);
   }
 
   next();
@@ -158,19 +187,12 @@ userSchema.methods.getResetPasswordToken = function () {
 
 // Decrypt WakaTime key with graceful degradation
 userSchema.methods.getDecryptedWakatimeKey = function () {
-  if (!this.wakatimeApiKey) return null;
-  try {
-    const textParts = this.wakatimeApiKey.split(':');
-    const iv = Buffer.from(textParts.shift(), 'hex');
-    const encryptedText = Buffer.from(textParts.join(':'), 'hex');
-    const decipher = crypto.createDecipheriv('aes-256-cbc', Buffer.from(process.env.ENCRYPTION_KEY), iv);
-    let decrypted = decipher.update(encryptedText);
-    decrypted = Buffer.concat([decrypted, decipher.final()]);
-    return decrypted.toString();
-  } catch (err) {
-    console.warn(`[Encryption] Failed to decrypt WakaTime key for user ${this._id}. Returning null.`);
-    return null;
-  }
+  return decryptSecret(this.wakatimeApiKey, this._id, 'WakaTime key');
+};
+
+// Decrypt GitHub OAuth access token with graceful degradation
+userSchema.methods.getDecryptedGithubToken = function () {
+  return decryptSecret(this.githubAccessToken, this._id, 'GitHub OAuth token');
 };
 
 module.exports = mongoose.models.User || mongoose.model('User', userSchema);

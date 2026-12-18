@@ -221,7 +221,7 @@ export default function WorkspaceDock() {
         aria-label="Drag dock anywhere. Double-click to reset position."
         onDoubleClick={resetPosition}
       >
-        <GripVertical size={14} aria-hidden="true" />
+        <GripVertical size={12} aria-hidden="true" />
       </button>
       <Dock
         items={items}

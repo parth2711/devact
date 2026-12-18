@@ -1,7 +1,13 @@
 const SyncData = require('../models/SyncData');
-const { getUserRepos } = require('../services/github.service');
+const User = require('../models/User');
+const { getUserRepos, resolveGithubToken } = require('../services/github.service');
 const { getAggregateLanguages, getRepoDetails, getRepoLanguages, getRepoCommitActivity, getRepoTree } = require('../services/repo.service');
 const { generateRepoFeedback } = require('../services/ai.service');
+
+async function getRepoToken(req) {
+  const userDoc = await User.findById(req.user._id).select('+githubAccessToken');
+  return resolveGithubToken(userDoc);
+}
 
 // @desc    Get top repos with language info
 // @route   GET /api/repos
@@ -14,7 +20,8 @@ const getRepos = async (req, res) => {
     }
 
     try {
-      const repos = await getUserRepos(username, process.env.GITHUB_TOKEN);
+      const token = await getRepoToken(req);
+      const repos = await getUserRepos(username, token);
       return res.json(repos);
     } catch (liveErr) {
       const syncData = await SyncData.findOne({ userId: req.user._id });
@@ -38,12 +45,29 @@ const getLanguages = async (req, res) => {
       return res.status(400).json({ message: 'GitHub username not set. Update your profile first.' });
     }
 
-    const languages = await getAggregateLanguages(username, process.env.GITHUB_TOKEN);
+    const token = await getRepoToken(req);
+    const languages = await getAggregateLanguages(username, token);
     res.json(languages);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
 };
+
+async function resolveCachedRepo(userId, repoName) {
+  const syncData = await SyncData.findOne({ userId });
+  const cached = syncData?.github?.repos?.find((r) => r.name === repoName);
+  if (!cached) return null;
+  return {
+    ...cached,
+    watchers: 0,
+    openIssues: 0,
+    size: null,
+    defaultBranch: 'main',
+    createdAt: cached.updatedAt,
+    topics: [],
+    fromCache: true,
+  };
+}
 
 // @desc    Get details + languages + activity + tree for a specific repo
 // @route   GET /api/repos/:owner/:repo
@@ -51,7 +75,7 @@ const getLanguages = async (req, res) => {
 const getRepoDetail = async (req, res) => {
   try {
     const { owner, repo } = req.params;
-    const token = process.env.GITHUB_TOKEN;
+    const token = await getRepoToken(req);
 
     const [detailsRes, languagesRes, activityRes] = await Promise.allSettled([
       getRepoDetails(owner, repo, token),
@@ -61,20 +85,10 @@ const getRepoDetail = async (req, res) => {
 
     let details = detailsRes.status === 'fulfilled' ? detailsRes.value : null;
     if (!details) {
-      const syncData = await SyncData.findOne({ userId: req.user._id });
-      const cached = syncData?.github?.repos?.find((r) => r.name === repo);
-      if (!cached) {
+      details = await resolveCachedRepo(req.user._id, repo);
+      if (!details) {
         throw detailsRes.reason || new Error('Failed to load repository details');
       }
-      details = {
-        ...cached,
-        watchers: 0,
-        openIssues: 0,
-        size: 0,
-        defaultBranch: 'main',
-        createdAt: cached.updatedAt,
-        topics: [],
-      };
     }
 
     const languages = languagesRes.status === 'fulfilled' ? languagesRes.value : {};
@@ -99,12 +113,33 @@ const getRepoDetail = async (req, res) => {
 const getRepoFeedback = async (req, res) => {
   try {
     const { owner, repo } = req.params;
-    const token = process.env.GITHUB_TOKEN;
+    const token = await getRepoToken(req);
 
-    const [details, languages] = await Promise.all([
+    const [detailsRes, languagesRes] = await Promise.allSettled([
       getRepoDetails(owner, repo, token),
       getRepoLanguages(owner, repo, token),
     ]);
+
+    let details = detailsRes.status === 'fulfilled' ? detailsRes.value : null;
+    if (!details) {
+      details = await resolveCachedRepo(req.user._id, repo);
+      if (!details) {
+        details = {
+          name: repo,
+          description: '',
+          language: 'Unknown',
+          defaultBranch: 'main',
+          topics: [],
+        };
+      }
+    }
+
+    const languages =
+      languagesRes.status === 'fulfilled' && languagesRes.value && Object.keys(languagesRes.value).length > 0
+        ? languagesRes.value
+        : details.language
+        ? { [details.language]: 100 }
+        : {};
 
     let tree = [];
     try {

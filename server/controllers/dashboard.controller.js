@@ -1,118 +1,157 @@
 const SyncData = require('../models/SyncData');
-const { getUserStats, getUserRepos } = require('../services/github.service');
+const User = require('../models/User');
+const { getUserStats, getUserRepos, resolveGithubToken } = require('../services/github.service');
 const { getUserInfo } = require('../services/codeforces.service');
 const { getLeetCodeStats } = require('../services/leetcode.service');
 const { syncUserData } = require('../services/sync.service');
+
+function buildDashboardPayload(syncData) {
+  const data = {
+    github: null,
+    codeforces: null,
+    leetcode: null,
+    wakatime: null,
+    stackoverflow: null,
+    packages: null,
+    lastSyncedAt: syncData.lastFullSync || null,
+    shadow: null,
+    syncing: false,
+  };
+
+  if (syncData.github?.stats) {
+    const totalStars = (syncData.github.repos || []).reduce((sum, r) => sum + (r.stars || 0), 0);
+    data.github = {
+      username: syncData.github.stats.login,
+      repos: syncData.github.stats.publicRepos,
+      followers: syncData.github.stats.followers,
+      totalStars,
+      topLanguages: [...new Set((syncData.github.repos || []).map((r) => r.language).filter(Boolean))].slice(0, 5),
+    };
+  }
+
+  if (syncData.codeforces?.userInfo) {
+    data.codeforces = {
+      handle: syncData.codeforces.userInfo.handle,
+      rating: syncData.codeforces.userInfo.rating,
+      maxRating: syncData.codeforces.userInfo.maxRating,
+      rank: syncData.codeforces.userInfo.rank,
+    };
+  }
+
+  if (syncData.leetcode?.stats) {
+    data.leetcode = {
+      username: syncData.leetcode.stats.username,
+      totalSolved: syncData.leetcode.stats.solved?.all || 0,
+      easy: syncData.leetcode.stats.solved?.easy || 0,
+      medium: syncData.leetcode.stats.solved?.medium || 0,
+      hard: syncData.leetcode.stats.solved?.hard || 0,
+      ranking: syncData.leetcode.stats.ranking || 0,
+    };
+  }
+
+  if (syncData.wakatime?.totalSeconds > 0) {
+    data.wakatime = syncData.wakatime;
+  }
+
+  if (syncData.stackoverflow?.reputation > 0) {
+    data.stackoverflow = syncData.stackoverflow;
+  }
+
+  if (syncData.packages?.npm?.length > 0 || syncData.packages?.pypi?.length > 0) {
+    data.packages = syncData.packages;
+  }
+
+  data.shadow = { longestZeroStreak: 0, oldestRepo: null, lcStruggle: 0 };
+
+  if (syncData.github?.calendar?.weeks) {
+    let maxZero = 0;
+    let currentZero = 0;
+    syncData.github.calendar.weeks.forEach((w) => {
+      w.contributionDays.forEach((d) => {
+        if (d.contributionCount === 0) {
+          currentZero++;
+          maxZero = Math.max(maxZero, currentZero);
+        } else {
+          currentZero = 0;
+        }
+      });
+    });
+    data.shadow.longestZeroStreak = maxZero;
+  }
+
+  if (syncData.github?.repos?.length > 0) {
+    const oldest = syncData.github.repos.reduce((prev, r) =>
+      new Date(r.updatedAt) < new Date(prev.updatedAt) ? r : prev
+    );
+    data.shadow.oldestRepo = {
+      name: oldest.name,
+      daysAgo: Math.floor((Date.now() - new Date(oldest.updatedAt)) / 86400000),
+    };
+  }
+
+  if (syncData.leetcode?.recentSubmissions?.length > 0) {
+    data.shadow.lcStruggle = syncData.leetcode.recentSubmissions.filter((s) => s.status !== 'Accepted').length;
+  }
+
+  return data;
+}
 
 // @desc    Get aggregated dashboard data (from cache, fallback to live)
 // @route   GET /api/dashboard
 // @access  Private
 const getDashboardData = async (req, res) => {
   try {
-    const user = req.user;
+    const user = await User.findById(req.user._id).select('+githubAccessToken') || req.user;
+    let syncData = await SyncData.findOne({ userId: user._id });
 
-    // Try cache first
-    const syncData = await SyncData.findOne({ userId: user._id });
+    const missingGithub = Boolean(user.githubUsername && !syncData?.github?.stats);
+    const missingCodeforces = Boolean(user.codeforcesHandle && !syncData?.codeforces?.userInfo);
+    const missingLeetcode = Boolean(user.leetcodeUsername && !syncData?.leetcode?.stats);
 
-    if (syncData && syncData.lastFullSync) {
-      // Serve from cache
-      const data = {
-        github: null,
-        codeforces: null,
-        leetcode: null,
-        wakatime: null,
-        stackoverflow: null,
-        packages: null,
-        lastSyncedAt: syncData.lastFullSync,
-        shadow: null,
-      };
-
-      if (syncData.github?.stats) {
-        const totalStars = (syncData.github.repos || []).reduce((sum, r) => sum + (r.stars || 0), 0);
-        data.github = {
-          username: syncData.github.stats.login,
-          repos: syncData.github.stats.publicRepos,
-          followers: syncData.github.stats.followers,
-          totalStars,
-          topLanguages: [...new Set((syncData.github.repos || []).map((r) => r.language).filter(Boolean))].slice(0, 5),
-        };
-      }
-
-      if (syncData.codeforces?.userInfo) {
-        data.codeforces = {
-          handle: syncData.codeforces.userInfo.handle,
-          rating: syncData.codeforces.userInfo.rating,
-          maxRating: syncData.codeforces.userInfo.maxRating,
-          rank: syncData.codeforces.userInfo.rank,
-        };
-      }
-
-      if (syncData.leetcode?.stats) {
-        data.leetcode = {
-          username: syncData.leetcode.stats.username,
-          totalSolved: syncData.leetcode.stats.solved?.all || 0,
-          easy: syncData.leetcode.stats.solved?.easy || 0,
-          medium: syncData.leetcode.stats.solved?.medium || 0,
-          hard: syncData.leetcode.stats.solved?.hard || 0,
-          ranking: syncData.leetcode.stats.ranking || 0,
-        };
-      }
-
-      if (syncData.wakatime?.totalSeconds > 0) {
-        data.wakatime = syncData.wakatime;
-      }
-
-      if (syncData.stackoverflow?.reputation > 0) {
-        data.stackoverflow = syncData.stackoverflow;
-      }
-
-      if (syncData.packages?.npm?.length > 0 || syncData.packages?.pypi?.length > 0) {
-        data.packages = syncData.packages;
-      }
-
-      // --- Compute Shadow/Anti-Metrics ---
-      data.shadow = { longestZeroStreak: 0, oldestRepo: null, lcStruggle: 0 };
-      
-      if (syncData.github?.calendar?.weeks) {
-        let maxZero = 0;
-        let currentZero = 0;
-        syncData.github.calendar.weeks.forEach(w => {
-          w.contributionDays.forEach(d => {
-            if (d.contributionCount === 0) {
-              currentZero++;
-              maxZero = Math.max(maxZero, currentZero);
-            } else {
-              currentZero = 0;
-            }
-          });
-        });
-        data.shadow.longestZeroStreak = maxZero;
-      }
-      
-      if (syncData.github?.repos?.length > 0) {
-        const oldest = syncData.github.repos.reduce((oldest, r) => 
-          new Date(r.updatedAt) < new Date(oldest.updatedAt) ? r : oldest
-        );
-        data.shadow.oldestRepo = { name: oldest.name, daysAgo: Math.floor((Date.now() - new Date(oldest.updatedAt)) / 86400000) };
-      }
-
-      if (syncData.leetcode?.recentSubmissions?.length > 0) {
-        data.shadow.lcStruggle = syncData.leetcode.recentSubmissions.filter(s => s.status !== 'Accepted').length;
-      }
-
-      return res.json(data);
+    if (syncData?.lastFullSync && !missingGithub && !missingCodeforces && !missingLeetcode) {
+      return res.json(buildDashboardPayload(syncData));
     }
 
-    // No cache — try live fetch as fallback
-    const data = { github: null, codeforces: null, leetcode: null, syncing: true };
-    const promises = [];
+    // Populate initial or newly-linked account data synchronously (serverless-safe)
+    try {
+      const updated = await syncUserData(user._id);
+      if (updated) syncData = updated;
+    } catch (err) {
+      console.error('[Dashboard] Initial/incremental sync failed:', err.message);
+    }
+
+    if (syncData) {
+      const payload = buildDashboardPayload(syncData);
+      if (user.githubUsername && !payload.github) {
+        const token = resolveGithubToken(user);
+        try {
+          const [stats, repos] = await Promise.all([
+            getUserStats(user.githubUsername, token),
+            getUserRepos(user.githubUsername, token),
+          ]);
+          const totalStars = repos.reduce((sum, r) => sum + r.stars, 0);
+          payload.github = {
+            username: stats.login,
+            repos: stats.publicRepos,
+            followers: stats.followers,
+            totalStars,
+            topLanguages: [...new Set(repos.map((r) => r.language).filter(Boolean))].slice(0, 5),
+          };
+        } catch {
+          /* ignore fallback failure */
+        }
+      }
+      return res.json(payload);
+    }
+
+    // Final fallback if no SyncData document exists yet
+    const data = { github: null, codeforces: null, leetcode: null, wakatime: null, stackoverflow: null, packages: null, syncing: false };
+    const tasks = [];
 
     if (user.githubUsername) {
-      promises.push(
-        Promise.all([
-          getUserStats(user.githubUsername, process.env.GITHUB_TOKEN),
-          getUserRepos(user.githubUsername, process.env.GITHUB_TOKEN),
-        ])
+      const token = resolveGithubToken(user);
+      tasks.push(
+        Promise.all([getUserStats(user.githubUsername, token), getUserRepos(user.githubUsername, token)])
           .then(([stats, repos]) => {
             const totalStars = repos.reduce((sum, r) => sum + r.stars, 0);
             data.github = {
@@ -128,7 +167,7 @@ const getDashboardData = async (req, res) => {
     }
 
     if (user.codeforcesHandle) {
-      promises.push(
+      tasks.push(
         getUserInfo(user.codeforcesHandle)
           .then((info) => {
             data.codeforces = {
@@ -143,7 +182,7 @@ const getDashboardData = async (req, res) => {
     }
 
     if (user.leetcodeUsername) {
-      promises.push(
+      tasks.push(
         getLeetCodeStats(user.leetcodeUsername)
           .then((stats) => {
             data.leetcode = {
@@ -159,28 +198,11 @@ const getDashboardData = async (req, res) => {
       );
     }
 
-    // New platforms live fetch (optional, but syncUserData handles it anyway)
-    data.wakatime = null;
-    data.stackoverflow = null;
-    data.packages = null;
-
-    // Initial sync context — await it so Vercel keeps the lambda alive
-    try {
-      const updatedSync = await syncUserData(user._id);
-      if (updatedSync) {
-        if (updatedSync.wakatime?.totalSeconds > 0) data.wakatime = updatedSync.wakatime;
-        if (updatedSync.stackoverflow?.reputation > 0) data.stackoverflow = updatedSync.stackoverflow;
-        if (updatedSync.packages?.npm?.length > 0 || updatedSync.packages?.pypi?.length > 0) data.packages = updatedSync.packages;
-        data.lastSyncedAt = updatedSync.lastFullSync;
-      }
-    } catch (err) {
-      console.error('[Dashboard] Initial sync failed:', err.message);
-    }
-
+    await Promise.allSettled(tasks);
     res.json(data);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
 };
 
-module.exports = { getDashboardData };
+module.exports = { getDashboardData, buildDashboardPayload };

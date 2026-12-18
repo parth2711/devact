@@ -229,14 +229,16 @@ export default function Home() {
             Every module pulls directly from platform APIs and organizes your activity into focused views without clutter.
           </p>
         </div>
-        <div className="capability-matrix">
-          {CAPABILITIES.map((item) => (
-            <div key={item.title} className="capability-row">
-              <h3>{item.title}</h3>
-              <p>{item.body}</p>
-            </div>
-          ))}
-        </div>
+        <BorderGlow borderRadius={10} glowIntensity={0.32} fillOpacity={0.08}>
+          <div className="capability-matrix" style={{ borderTop: 'none', borderLeft: 'none', overflow: 'hidden', borderRadius: '9px' }}>
+            {CAPABILITIES.map((item) => (
+              <div key={item.title} className="capability-row">
+                <h3>{item.title}</h3>
+                <p>{item.body}</p>
+              </div>
+            ))}
+          </div>
+        </BorderGlow>
       </section>
 
       <section className="landing-section workflow-grid" id="workflow" aria-labelledby="workflow-title">

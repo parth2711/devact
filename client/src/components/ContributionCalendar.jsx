@@ -19,7 +19,7 @@ export default function ContributionCalendar({ data }) {
     event.currentTarget.closest('.contrib-scroll').querySelectorAll('button')[position].focus();
   };
   return (
-    <section className="history-panel contribution-calendar">
+    <section className="history-panel contribution-calendar" style={{ margin: 0, border: 'none', background: 'transparent' }}>
       <div className="history-tools">
         <h2>Contribution calendar</h2>
         <span>{data.totalContributions.toLocaleString()} contributions in the last year</span>

@@ -6,6 +6,7 @@ import Counter from '../components/reactbits/Counter';
 import SpecularButton from '../components/reactbits/SpecularButton';
 import BorderGlow from '../components/reactbits/BorderGlow';
 import SplitText from '../components/reactbits/SplitText';
+import AnimatedList from '../components/reactbits/AnimatedList';
 
 const CF_RANK_COLORS = {
   legendary: '#ef4444', grandmaster: '#f87171', master: '#fb923c',
@@ -184,10 +185,10 @@ export default function PublicProfile() {
         <Section title="LeetCode breakdown">
           <div style={{ display: 'flex', alignItems: 'center', gap: '2rem', flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', gap: '2rem' }}>
-              {[['Easy', leetcode.easy, 'var(--success)'], ['Medium', leetcode.medium, 'var(--warning)'], ['Hard', leetcode.hard, 'var(--error)']].map(([d, v, c]) => (
+              {[['Easy', leetcode.easy, '#4ade80'], ['Medium', leetcode.medium, '#facc15'], ['Hard', leetcode.hard, '#f87171']].map(([d, v, c]) => (
                 <div key={d}>
-                  <div style={{ fontFamily: 'var(--font-heading)', fontSize: '1.35rem', fontWeight: 600, color: c }}>{v}</div>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{d}</div>
+                  <div style={{ lineHeight: 1 }}><Counter value={v || 0} fontSize={22} fontWeight={600} color={c} /></div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>{d}</div>
                 </div>
               ))}
             </div>
@@ -204,11 +205,11 @@ export default function PublicProfile() {
         <Section title="Codeforces">
           <div style={{ display: 'flex', gap: '2.5rem', alignItems: 'baseline' }}>
             <div>
-              <div style={{ fontFamily: 'var(--font-heading)', fontSize: '1.65rem', fontWeight: 600, color: cfColor(codeforces.rank), lineHeight: 1 }}>{codeforces.rating}</div>
+              <div style={{ lineHeight: 1 }}><Counter value={codeforces.rating || 0} fontSize={26} fontWeight={600} color={cfColor(codeforces.rank)} /></div>
               <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.25rem', textTransform: 'capitalize' }}>{codeforces.rank}</div>
             </div>
-            <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
-              Peak rating <strong style={{ color: 'var(--text-primary)' }}>{codeforces.maxRating}</strong>
+            <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'baseline', gap: '0.4rem' }}>
+              Peak rating <Counter value={codeforces.maxRating || 0} fontSize={15} fontWeight={600} color="#fafafa" />
             </div>
           </div>
         </Section>
@@ -251,7 +252,7 @@ export default function PublicProfile() {
         <Section title="Stack Overflow">
           <div style={{ display: 'flex', alignItems: 'center', gap: '2rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
             <div>
-              <div style={{ fontFamily: 'var(--font-heading)', fontSize: '1.6rem', fontWeight: 600, color: '#fb923c', lineHeight: 1 }}>{stackoverflow.reputation.toLocaleString()}</div>
+              <div style={{ lineHeight: 1 }}><Counter value={stackoverflow.reputation || 0} fontSize={26} fontWeight={600} color="#fb923c" /></div>
               <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>Reputation</div>
             </div>
             <div style={{ display: 'flex', gap: '1rem', fontSize: '0.85rem' }}>
@@ -261,26 +262,43 @@ export default function PublicProfile() {
             </div>
           </div>
           {stackoverflow.topAnswers?.length > 0 && (
-            <div className="structured-list">
-              {stackoverflow.topAnswers.map((ans, i) => (
-                <a key={i} href={ans.link} target="_blank" rel="noreferrer" className="structured-row" style={{ fontSize: '0.84rem' }}>
+            <AnimatedList
+              items={stackoverflow.topAnswers.map((ans, i) => ({ ...ans, id: `${ans.link}-${i}` }))}
+              animation="fade"
+              theme="dark"
+              width="100%"
+              maxHeight={300}
+              frame
+              showGradients={false}
+              accentColor="#3b82f6"
+              onItemSelect={(ans) => ans?.link && window.open(ans.link, '_blank', 'noopener,noreferrer')}
+              renderItem={(ans) => (
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', fontSize: '0.84rem', gap: '1rem' }}>
                   <span style={{ color: 'var(--text-secondary)' }}>{ans.title}</span>
-                  <span style={{ color: 'var(--success)', fontWeight: 600, fontFamily: 'var(--font-mono)' }}>+{ans.score}</span>
-                </a>
-              ))}
-            </div>
+                  <span style={{ color: 'var(--success)', fontWeight: 600, fontFamily: 'var(--font-mono)', flexShrink: 0 }}>+{ans.score}</span>
+                </div>
+              )}
+            />
           )}
         </Section>
       )}
 
       {(packages?.npm?.length > 0 || packages?.pypi?.length > 0) && (
         <Section title="Open source packages">
-          <div className="structured-list">
-            {[
-              ...(packages.npm || []).map(p => ({ ...p, platform: 'npm' })),
-              ...(packages.pypi || []).map(p => ({ ...p, platform: 'pypi' })),
-            ].map(pkg => (
-              <div key={`${pkg.platform}-${pkg.name}`} className="structured-row">
+          <AnimatedList
+            items={[
+              ...(packages.npm || []).map((p) => ({ ...p, platform: 'npm', id: `npm-${p.name}` })),
+              ...(packages.pypi || []).map((p) => ({ ...p, platform: 'pypi', id: `pypi-${p.name}` })),
+            ]}
+            animation="slide"
+            theme="dark"
+            width="100%"
+            maxHeight={320}
+            frame
+            showGradients={false}
+            accentColor="#3b82f6"
+            renderItem={(pkg) => (
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                   <span className="badge">{pkg.platform}</span>
                   <span style={{ fontSize: '0.88rem', fontWeight: 500 }}>{pkg.name}</span>
@@ -289,8 +307,8 @@ export default function PublicProfile() {
                   {pkg.weeklyDownloads.toLocaleString()} / week
                 </span>
               </div>
-            ))}
-          </div>
+            )}
+          />
         </Section>
       )}
     </div>

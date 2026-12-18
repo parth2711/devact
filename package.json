@@ -1,21 +1,29 @@
 {
   "name": "devact",
   "version": "1.2.1",
+  "private": true,
   "description": "A platform for developers to track and aggregate their work alongside competitive programming",
   "main": "server/index.js",
+  "workspaces": [
+    "client",
+    "server"
+  ],
   "scripts": {
-    "server": "cd server && npm run dev",
-    "client": "cd client && npm run dev",
+    "server": "npm run dev --workspace=server",
+    "client": "npm run dev --workspace=client",
     "dev": "concurrently \"npm run server\" \"npm run client\"",
+    "build": "npm run build --workspace=client",
+    "lint": "npm run lint --workspace=client",
     "test": "vitest run",
-    "install-all": "npm install && cd server && npm install && cd ../client && npm install",
-    "vercel-build": "npm install && cd server && npm install && cd ../client && npm install && npm run build"
+    "install-all": "npm install",
+    "vercel-build": "npm run build --workspace=client"
   },
   "keywords": [
-    "developer",
-    "tracker",
+    "developer-tools",
+    "activity-tracker",
+    "react",
+    "github-api",
     "competitive-programming",
-    "github",
     "mern"
   ],
   "author": "",

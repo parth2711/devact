@@ -21,8 +21,21 @@ function SkillDecayWidget({ items }) {
       <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}>
         Languages and algorithmic tags untouched for more than 10 days are flagged below with practice links.
       </p>
-      <div className="structured-list">
-        {items.map((skill, i) => {
+      <AnimatedList
+        items={items.map((skill, i) => ({ ...skill, id: `${skill.name}-${i}` }))}
+        animation="slide"
+        theme="dark"
+        width="100%"
+        maxHeight={420}
+        frame
+        showGradients={false}
+        accentColor="#3b82f6"
+        onItemSelect={(skill) => {
+          if (skill?.daysSince > 10 && skill?.recommendation) {
+            window.open(skill.recommendation, '_blank', 'noopener,noreferrer');
+          }
+        }}
+        renderItem={(skill) => {
           const isDecaying = skill.daysSince > 10 && skill.daysSince <= 30;
           const isRusty = skill.daysSince > 30;
 
@@ -38,7 +51,7 @@ function SkillDecayWidget({ items }) {
           }
 
           return (
-            <div key={i} className="structured-row" style={{ gap: '1.25rem', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'wrap', width: '100%' }}>
               <div style={{ minWidth: '140px' }}>
                 <div style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--text-primary)', textTransform: 'capitalize' }} title={skill.name}>
                   {skill.name}
@@ -58,14 +71,15 @@ function SkillDecayWidget({ items }) {
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn btn-secondary btn-sm"
+                  onClick={(e) => e.stopPropagation()}
                 >
                   Practice
                 </a>
               )}
             </div>
           );
-        })}
-      </div>
+        }}
+      />
     </div>
   );
 }

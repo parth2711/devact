@@ -1,108 +1,73 @@
 # DevAct
 
-DevAct is a centralized developer analytics platform that aggregates activity from GitHub, competitive programming platforms, coding timers, and package managers into a unified dashboard.
+DevAct is a centralized developer analytics platform that aggregates activity from GitHub, competitive programming platforms, coding timers, and package registries into a unified workspace.
 
-Deployment: [devact.vercel.app](https://devact.vercel.app)
+Live Deployment: [devact.vercel.app](https://devact.vercel.app)
+
+Recommended GitHub Topics: `developer-tools`, `activity-tracker`, `react`, `github-api`, `competitive-programming`, `mern`
 
 ---
 
-## Overview
+## Architecture Overview
 
-DevAct collects and correlates data across multiple developer platforms to provide visibility into coding consistency, problem-solving skills, and open-source contributions. The application features periodic data synchronization, historical metric snapshots, a public portfolio page, and an optional AI-driven repository review engine.
+DevAct is organized as an **npm workspaces monorepo** (`"workspaces": ["client", "server"]`) with a serverless routing layer for Vercel:
+
+1. **Frontend Workspace (`client/`):** A React 19 + Vite single-page application communicating with `/api/*` via Axios (cookie-authenticated JWT sessions with Vite dev proxy forwarding to port `5000`). Interactive visualizations use Recharts, Motion, Three.js (managed as an npm dependency), and custom micro-interaction components.
+2. **Backend Core (`server/`):** An Express 4 + Mongoose 8 REST service that authenticates users (local email/password and GitHub OAuth 2.0 via Passport), encrypts personal third-party keys/tokens with AES-256-CBC, caches aggregated data in MongoDB (`SyncData`), and records longitudinal `DailySnapshot` documents.
+3. **Serverless Entrypoints (`api/`):** Thin Vercel wrappers (`api/index.js` for the main Express API and `api/cron/sync.js` for scheduled batch synchronization) that bundle `server/**` without duplicating business logic.
+
+---
+
+## How Cron Sync Interacts with the Client
+
+Background synchronization keeps the UI fast without blocking page loads on external API rate limits:
+
+1. **Scheduled Trigger:** In production, `.github/workflows/sync-cron.yml` triggers `POST /api/cron/sync` every 3 hours using `Authorization: Bearer $CRON_SECRET`. Locally, `server/cron/` runs scheduled jobs via `node-cron`.
+2. **Bounded Batch Aggregation:** `api/cron/sync.js` connects to MongoDB and calls `syncAllUsers()` (`server/services/sync.service.js`), skipping users synced recently and processing remaining users in bounded batches across GitHub, Codeforces, LeetCode, WakaTime, Stack Overflow, npm, and PyPI.
+3. **Snapshot & Decay Storage:** Each run updates `SyncData`, appends a `DailySnapshot` entry for trend charts, and recomputes `skillDecay` rankings.
+4. **Client Read & Manual Refresh:** The client `/dashboard` reads pre-computed telemetry from `GET /api/dashboard`, `GET /api/snapshots`, and `GET /api/sync/status`. Users can trigger `POST /api/sync/now` at most once per 5-minute cooldown window; the API returns `cooldownRemainingSeconds` and `resetAt` timestamps so the client displays a live reset countdown.
 
 ---
 
 ## Features
 
 ### Activity and Version Control
-- **GitHub Metrics:** Tracks commit activity, contribution streaks, pull requests, and repository statistics via the GitHub REST API.
-- **Repository Visualizer:** Displays repository distributions, top languages, stargazers, and commit frequency.
-- **AI Repository Analysis:** Evaluates repository structure and documentation quality using the Google Gemini API.
-- **WakaTime Metrics:** Displays rolling 7-day coding duration and language usage breakdowns with encrypted credential storage.
+- **GitHub Metrics:** Tracks commit history, yearly contribution calendar, pull requests, and repository metrics.
+- **Repository Visualizer:** Interactive wheel selector, 52-week commit area chart, language distribution, file tree explorer, and Gemini-powered architecture review with multi-model fallback.
+- **WakaTime Metrics:** Rolling 7-day coding duration and language breakdown using encrypted API keys.
 
 ### Competitive Programming
-- **Multi-Platform Ratings:** Aggregates live ratings, ranks, and contest histories from Codeforces and LeetCode.
-- **Topic and Difficulty Breakdown:** Categorizes solved problems by difficulty tier and algorithmic tags.
-- **Contest Schedules:** Aggregates upcoming and ongoing contests across Codeforces and LeetCode with countdown timers and direct links.
-- **Practice Review:** Tracks attempted but unsolved problems with direct references to solution editorials.
-
-### Package and Community Statistics
-- **Open Source Packages:** Tracks weekly and monthly download counts for packages published to npm and PyPI.
-- **Stack Overflow:** Displays reputation milestones, badge distributions, and top community answers.
+- **Multi-Platform Ratings:** Live contest ratings, peak ranks, and difficulty distributions across Codeforces and LeetCode.
+- **Contest Calendar & Practice Review:** Upcoming round countdowns plus an attempted-problem review queue with direct editorial links.
 
 ### Analytics and Developer Health
-- **Trend Charts:** Visualizes 30-day historical trajectories for competitive programming ratings, solved problems, and GitHub stars.
-- **Skill Decay Monitor:** Detects languages and algorithms untouched for more than 30 days and suggests refreshers.
-- **Shadow Dashboard:** Exposes anti-metrics such as dormant repositories and extended inactive streaks to help identify abandoned work.
-- **Developer Journal:** Daily work logging with mood tracking, tags, and progress notes.
-
-### Platform and Security
-- **Public Profiles:** Shareable developer profiles available at `/u/:username`.
-- **Authentication:** Local authentication with bcryptjs and JWT (stored in httpOnly cookies), alongside GitHub OAuth 2.0.
-- **Credential Encryption:** Third-party secrets (such as WakaTime API keys) are encrypted at rest using AES-256-CBC.
-- **Scheduled Synchronization:** Automatic background sync with daily snapshots and rate-limit handling.
+- **Interactive Telemetry:** Scrubbable activity ribbons, radial footprint breakdowns, spring-physics goal target sliders, swipeable goal rows, and zoomable coding streaks.
+- **Skill Decay & Shadow Mode:** Highlights rusty languages/tags and exposes dormant repositories or inactivity streaks.
+- **Public Profiles & Journal:** Shareable read-only profiles at `/u/:username` and searchable Markdown engineering logs.
 
 ---
 
 ## Tech Stack
 
-### Frontend
-- **Framework:** React 19 with Vite
-- **Routing:** React Router 7
-- **Charts and Visualization:** Recharts
-- **HTTP Client:** Axios
-- **Icons:** Lucide React
-
-### Backend
-- **Runtime:** Node.js
-- **Framework:** Express 4
-- **Database ODM:** Mongoose 8
-- **Authentication:** Passport.js (GitHub OAuth 2.0), JSON Web Tokens (JWT)
-- **Security:** Helmet, express-rate-limit, bcryptjs
-- **Scheduler:** node-cron (local), Vercel Cron handler (serverless)
-
-### Database and Infrastructure
-- **Database:** MongoDB Atlas
-- **Hosting:** Vercel (monorepo configuration for static client assets and serverless API endpoints)
-- **Testing:** Vitest, Supertest
-
-### External APIs
-- GitHub REST API
-- Codeforces API
-- LeetCode GraphQL API
-- WakaTime API
-- Stack Exchange API
-- npm Registry API
-- PyPI Stats API
-- Google Gemini API
+- **Frontend:** React 19, Vite, React Router 7, Recharts, Motion, Axios, Lucide React
+- **Backend:** Node.js, Express 4, Mongoose 8, Passport (GitHub OAuth 2.0), JWT, Helmet, express-rate-limit, node-cron
+- **Database & Hosting:** MongoDB Atlas, Vercel Serverless Functions
+- **Testing & CI:** Vitest, Supertest, ESLint, GitHub Actions
 
 ---
 
 ## Project Structure
 
-```
+```text
 devact/
-├── api/                    # Vercel serverless function entrypoints
-│   ├── cron/sync.js        # Scheduled background synchronization endpoint
-│   └── index.js            # Express serverless handler
-├── client/                 # React frontend application (Vite)
-│   └── src/
-│       ├── api/            # Axios instance and API client configuration
-│       ├── components/     # Reusable UI components, modals, and loaders
-│       ├── context/        # Authentication and global state providers
-│       └── pages/          # Application views and dashboard pages
-├── server/                 # Express backend application
-│   ├── config/             # Database connection and Passport strategy configurations
-│   ├── controllers/        # Route handlers and controller logic
-│   ├── cron/               # Scheduled synchronization routines
-│   ├── middleware/         # Authentication, rate limiting, and validation middleware
-│   ├── models/             # Mongoose schemas (User, SyncData, DailySnapshot, etc.)
-│   ├── routes/             # REST API route declarations
-│   └── services/           # Third-party platform integrations
-├── tests/                  # Integration and unit test suite
-├── .env.example            # Environment variable template
-├── package.json            # Monorepo workspace configuration and root scripts
-└── vercel.json             # Vercel deployment routes and serverless bundle config
+├── .github/workflows/      # CI tests/build and 3-hour cron sync workflows
+├── api/                    # Vercel serverless wrappers (index.js, cron/sync.js)
+├── client/                 # Frontend workspace (React + Vite)
+├── server/                 # Backend workspace (Express + Mongoose + services)
+├── tests/                  # Vitest automated unit & integration tests
+├── .env.example            # Root environment variable template
+├── package.json            # Monorepo workspace root & orchestrator scripts
+└── vercel.json             # Vercel routes and serverless function config
 ```
 
 ---
@@ -110,11 +75,11 @@ devact/
 ## Getting Started
 
 ### Prerequisites
-- Node.js >= 18.0.0
-- npm >= 9.0.0
-- MongoDB instance (local or MongoDB Atlas connection string)
+- **Node.js** >= 18.0.0
+- **npm** >= 9.0.0 (with npm workspaces support)
+- **MongoDB** database (local instance or MongoDB Atlas cluster)
 
-### Installation
+### Local Installation & Setup
 
 1. Clone the repository:
    ```bash
@@ -122,22 +87,22 @@ devact/
    cd devact
    ```
 
-2. Create and configure the environment file:
+2. Create your environment file from `.env.example`:
    ```bash
    cp .env.example .env
    ```
+   Fill in required variables (`MONGO_URI`, `JWT_SECRET`, `SESSION_SECRET`, `ENCRYPTION_KEY`, `FRONTEND_URL`). See `.env.example` for optional tokens (`GITHUB_TOKEN`, `GEMINI_API_KEY`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `CRON_SECRET`).
 
-3. Install all dependencies across the root, client, and server packages:
+3. Install dependencies across all workspaces (`client` and `server`) from the root directory:
    ```bash
-   npm run install-all
+   npm install
    ```
 
-4. Run the development environment:
+4. Start both development servers concurrently:
    ```bash
    npm run dev
    ```
-
-The client application will be accessible at `http://localhost:5173`, and the API server will run on `http://localhost:5000`.
+   The frontend runs at `http://localhost:5173` and the backend API runs at `http://localhost:5000`.
 
 ---
 
@@ -145,59 +110,46 @@ The client application will be accessible at `http://localhost:5173`, and the AP
 
 | Variable | Required | Default | Description |
 |---|---|---|---|
-| `PORT` | No | `5000` | Port for the Express backend server |
-| `NODE_ENV` | No | `development` | Application runtime environment (`development`, `production`, `test`) |
+| `PORT` | No | `5000` | Express server port |
+| `NODE_ENV` | No | `development` | Runtime mode (`development`, `production`, `test`) |
 | `MONGO_URI` | Yes | None | MongoDB connection string |
-| `JWT_SECRET` | Yes | None | Secret key used to sign JSON Web Tokens |
-| `JWT_EXPIRE` | No | `7d` | Expiration window for JWT tokens |
-| `SESSION_SECRET` | Yes | None | Secret key used for session handling |
-| `ENCRYPTION_KEY` | Yes | None | Exactly 32-character key for AES-256 encryption of user API tokens |
-| `FRONTEND_URL` | Yes | `http://localhost:5173` | Allowed origin for CORS policies and OAuth redirects |
-| `GITHUB_TOKEN` | No | None | GitHub Personal Access Token to raise API rate limits from 60 to 5,000 requests/hour |
-| `GITHUB_CLIENT_ID` | No | None | Client ID for GitHub OAuth authentication |
-| `GITHUB_CLIENT_SECRET` | No | None | Client secret for GitHub OAuth authentication |
-| `GITHUB_CALLBACK_URL` | No | `http://localhost:5000/api/auth/github/callback` | Callback URL for GitHub OAuth redirection |
-| `GEMINI_API_KEY` | No | None | Google Gemini API key for automated repository code reviews |
-| `CRON_SECRET` | No | None | Bearer token to authorize scheduled synchronization requests to `/api/cron/sync` |
-
-> Note: To generate secure 32-byte hexadecimal strings for `JWT_SECRET`, `SESSION_SECRET`, or `ENCRYPTION_KEY`, run:
-> ```bash
-> node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-> ```
+| `JWT_SECRET` | Yes | None | Secret key used to sign JWT auth cookies |
+| `JWT_EXPIRE` | No | `7d` | Expiration duration for issued JWTs |
+| `SESSION_SECRET` | Yes | None | Secret key used for Express session middleware |
+| `ENCRYPTION_KEY` | Yes | None | 32-character key for AES-256-CBC token encryption |
+| `FRONTEND_URL` | Yes | `http://localhost:5173` | Allowed origin for CORS and OAuth redirects |
+| `GITHUB_TOKEN` | No | None | Personal Access Token raising GitHub limit from 60 to 5,000 req/hr |
+| `GITHUB_CLIENT_ID` | No | None | GitHub OAuth App client ID |
+| `GITHUB_CLIENT_SECRET` | No | None | GitHub OAuth App client secret |
+| `GITHUB_CALLBACK_URL` | No | `http://localhost:5000/api/auth/github/callback` | Callback URL registered in GitHub OAuth App |
+| `GEMINI_API_KEY` | No | None | Google Gemini API key for repository architecture analysis |
+| `CRON_SECRET` | No | None | Bearer token required by `/api/cron/sync` |
 
 ---
 
-## Available Scripts
+## Available Root Scripts
 
 | Script | Command | Description |
 |---|---|---|
-| `npm run dev` | `concurrently "npm run server" "npm run client"` | Starts backend and frontend development servers concurrently |
-| `npm run server` | `cd server && npm run dev` | Starts the Express server with nodemon |
-| `npm run client` | `cd client && npm run dev` | Starts the Vite development server for the frontend |
-| `npm run install-all` | `npm install && cd server && npm install && cd ../client && npm install` | Installs root, server, and client dependencies |
-| `npm test` | `vitest run` | Executes backend test suites |
-| `npm run vercel-build` | `npm install && cd server && npm install && cd ../client && npm install && npm run build` | Builds frontend assets for Vercel production deployment |
+| `npm run dev` | `concurrently "npm run server" "npm run client"` | Starts server and client workspaces together |
+| `npm run server` | `npm run dev --workspace=server` | Starts Express backend with nodemon |
+| `npm run client` | `npm run dev --workspace=client` | Starts Vite dev server |
+| `npm run build` | `npm run build --workspace=client` | Builds production frontend bundle |
+| `npm run lint` | `npm run lint --workspace=client` | Runs ESLint across `client/src` |
+| `npm test` | `vitest run` | Runs all unit and integration suites in `tests/` |
+| `npm run vercel-build` | `npm run build --workspace=client` | Production build command used by Vercel |
 
 ---
 
-## Branching Strategy
+## Contributing & Testing
 
-| Branch | Purpose |
-|---|---|
-| `main` | Production branch. Automatic continuous deployment to Vercel. |
-| `development` | Main integration branch. Features merge here before production release. |
-| `feature/*` | Isolated feature branches created from `development`. |
-
----
-
-## Operational Notes
-
-- **Handle Updates:** When updating a linked GitHub username or Codeforces handle, existing `DailySnapshot` entries remain linked to the account. Snapshot continuity resumes as new data synchronizes under the new handle.
-- **WakaTime Sync:** Requires an active WakaTime API key configured in user settings. Data is fetched for a rolling 7-day window.
-- **Rate Limit Management:** When `GITHUB_TOKEN` is unset, GitHub API requests use unauthenticated quotas (60 requests per hour per IP). Configuring a token increases the limit to 5,000 requests per hour.
-
----
+1. Create a feature branch from `development`.
+2. Ensure tests and production build pass before opening a pull request:
+   ```bash
+   npm test
+   npm run build
+   ```
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE).
+Licensed under the [MIT License](LICENSE).

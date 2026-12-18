@@ -6,6 +6,8 @@ import Folder from '../components/reactbits/Folder';
 import SplitText from '../components/reactbits/SplitText';
 import SpecularButton from '../components/reactbits/SpecularButton';
 import BorderGlow from '../components/reactbits/BorderGlow';
+import RubberSegment from '../components/reactbits/RubberSegment';
+import AnimatedList from '../components/reactbits/AnimatedList';
 
 const MOODS = [
   { value: 'great', label: 'Great' },
@@ -151,22 +153,14 @@ function Journal() {
           )}
         </div>
 
-        <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
-          {MOODS.map((m) => (
-            <button
-              type="button"
-              key={m.value}
-              onClick={() => setMood(mood === m.value ? '' : m.value)}
-              className="btn btn-sm"
-              style={{
-                background: mood === m.value ? 'var(--accent-dim)' : 'var(--bg-base)',
-                borderColor: mood === m.value ? 'var(--accent)' : 'var(--border)',
-                color: mood === m.value ? 'var(--accent-hover)' : 'var(--text-secondary)',
-              }}
-            >
-              {m.label}
-            </button>
-          ))}
+        <div style={{ marginBottom: '1rem', overflowX: 'auto' }}>
+          <RubberSegment
+            ariaLabel="Entry mood"
+            value={mood || 'none'}
+            onChange={(val) => setMood(val === 'none' ? '' : val)}
+            size="sm"
+            items={[{ value: 'none', label: 'Unset' }, ...MOODS]}
+          />
         </div>
 
         <textarea
@@ -227,46 +221,46 @@ function Journal() {
       <div style={{ height: '1.75rem' }} />
 
       {!histLoading && folderItems.length > 0 && (
-        <section
-          aria-label="Recent entries folder"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: '2rem',
-            padding: '2.25rem 1.75rem',
-            marginBottom: '2rem',
-            border: '1px solid var(--border)',
-            borderRadius: 'var(--r-md)',
-            background: 'var(--bg-surface)',
-          }}
-        >
-          <div style={{ flex: '1 1 240px' }}>
-            <h2 style={{ fontSize: '1.05rem', fontWeight: 600, marginBottom: '0.45rem' }}>
-              Entry Archive Folder
-            </h2>
-            <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', lineHeight: 1.6 }}>
-              Click the folder to fan out your {folderItems.length} most recent entries, drag sheets across the surface, or click a page to expand its full text below.
-            </p>
-          </div>
-          <div style={{ minWidth: '280px', display: 'flex', justifyContent: 'center', padding: '1.25rem 1rem 0.5rem' }}>
-            <Folder
-              label="Archive"
-              items={folderItems}
-              mode="flap"
-              variant="solid"
-              layout="spread"
-              color="#3b82f6"
-              paperColor="#e4e4e7"
-              theme="dark"
-              size={1.08}
-              intro={false}
-              zoomOnClick={false}
-              onItemClick={handleFolderSelect}
-            />
-          </div>
-        </section>
+        <div style={{ marginBottom: '2rem' }}>
+          <BorderGlow borderRadius={10} glowIntensity={0.35} fillOpacity={0.08}>
+            <section
+              aria-label="Recent entries folder"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '2rem',
+                padding: '2.25rem 1.75rem',
+              }}
+            >
+              <div style={{ flex: '1 1 240px' }}>
+                <h2 style={{ fontSize: '1.05rem', fontWeight: 600, marginBottom: '0.45rem' }}>
+                  Entry Archive Folder
+                </h2>
+                <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', lineHeight: 1.6 }}>
+                  Click the folder to fan out your {folderItems.length} most recent entries, drag sheets across the surface, or click a page to expand its full text below.
+                </p>
+              </div>
+              <div style={{ minWidth: '280px', display: 'flex', justifyContent: 'center', padding: '1.25rem 1rem 0.5rem' }}>
+                <Folder
+                  label="Archive"
+                  items={folderItems}
+                  mode="flap"
+                  variant="solid"
+                  layout="spread"
+                  color="#3b82f6"
+                  paperColor="#e4e4e7"
+                  theme="dark"
+                  size={1.08}
+                  intro={false}
+                  zoomOnClick={false}
+                  onItemClick={handleFolderSelect}
+                />
+              </div>
+            </section>
+          </BorderGlow>
+        </div>
       )}
 
       <h2 className="section-title" style={{ marginTop: 0 }}>Recent Entries</h2>
@@ -280,29 +274,32 @@ function Journal() {
       )}
 
       {!histLoading && history.length > 0 && (
-        <div className="structured-list">
-          {history.map((entry) => {
+        <AnimatedList
+          items={history.map((entry) => ({ ...entry, id: entry._id }))}
+          animation="slide"
+          theme="dark"
+          width="100%"
+          maxHeight={560}
+          frame
+          showGradients={false}
+          accentColor="#3b82f6"
+          onItemSelect={(entry) => setExpandedId((prev) => (prev === entry._id ? null : entry._id))}
+          renderItem={(entry) => {
             const isOpen = expandedId === entry._id;
             return (
-              <div id={`journal-entry-${entry._id}`} key={entry._id} style={{ borderBottom: '1px solid var(--border)' }}>
-                <button
-                  type="button"
-                  onClick={() => setExpandedId(isOpen ? null : entry._id)}
+              <div id={`journal-entry-${entry._id}`} style={{ width: '100%' }}>
+                <div
                   style={{
-                    width: '100%',
-                    background: isOpen ? 'var(--bg-elevated)' : 'none',
-                    border: 'none',
-                    padding: '0.9rem 1.15rem',
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
-                    cursor: 'pointer',
-                    color: 'var(--text-primary)',
-                    textAlign: 'left',
+                    gap: '0.75rem',
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: '0.86rem', fontWeight: 500 }}>{formatDate(entry.date)}</span>
+                    <span style={{ fontSize: '0.86rem', fontWeight: 500, color: 'var(--text-primary)' }}>
+                      {formatDate(entry.date)}
+                    </span>
                     {entry.mood && <span className="badge">{MOODS.find((m) => m.value === entry.mood)?.label}</span>}
                     {entry.tags?.length > 0 && (
                       <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
@@ -311,24 +308,26 @@ function Journal() {
                     )}
                   </div>
                   {isOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                </button>
-
+                </div>
                 {isOpen && (
-                  <div style={{
-                    padding: '0.85rem 1.15rem 1rem',
-                    color: 'var(--text-secondary)',
-                    fontSize: '0.88rem',
-                    lineHeight: 1.65,
-                    borderTop: '1px solid var(--border)',
-                    whiteSpace: 'pre-wrap',
-                  }}>
+                  <div
+                    style={{
+                      marginTop: '0.75rem',
+                      paddingTop: '0.75rem',
+                      color: 'var(--text-secondary)',
+                      fontSize: '0.88rem',
+                      lineHeight: 1.65,
+                      borderTop: '1px solid var(--border)',
+                      whiteSpace: 'pre-wrap',
+                    }}
+                  >
                     {entry.content}
                   </div>
                 )}
               </div>
             );
-          })}
-        </div>
+          }}
+        />
       )}
     </div>
   );

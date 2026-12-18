@@ -8,6 +8,7 @@ import { GitHubSkeleton } from '../components/SkeletonLoaders';
 import SplitText from '../components/reactbits/SplitText';
 import Counter from '../components/reactbits/Counter';
 import AnimatedList from '../components/reactbits/AnimatedList';
+import BorderGlow from '../components/reactbits/BorderGlow';
 import SpecularButton from '../components/reactbits/SpecularButton';
 
 function GitHubTracker() {
@@ -35,6 +36,13 @@ function GitHubTracker() {
         API.get('/github/activity'),
         API.get('/github/contributions'),
       ]);
+      const anyFulfilled = [statsRes, reposRes, activityRes, contribRes].some(r => r.status === 'fulfilled');
+      if (!anyFulfilled) {
+        const firstErr = [statsRes, reposRes, activityRes, contribRes].find(r => r.status === 'rejected')?.reason;
+        setError(firstErr?.response?.data?.message || 'Failed to fetch GitHub data');
+      } else {
+        setError('');
+      }
       if (statsRes.status === 'fulfilled') setStats(statsRes.value.data);
       if (reposRes.status === 'fulfilled') setRepos(reposRes.value.data);
       if (activityRes.status === 'fulfilled') setActivity(activityRes.value.data);
@@ -89,7 +97,13 @@ function GitHubTracker() {
         mask
       />
 
-      {contributions && <ContributionCalendar data={contributions} />}
+      {contributions && (
+        <div style={{ marginBottom: '1.5rem' }}>
+          <BorderGlow borderRadius={10} glowIntensity={0.35} fillOpacity={0.08}>
+            <ContributionCalendar data={contributions} />
+          </BorderGlow>
+        </div>
+      )}
 
       {stats && (
         <div className="metric-strip">
