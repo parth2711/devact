@@ -152,30 +152,33 @@ export default function WorkspaceScene({ data, user, snapshots, preview, name, c
 
   return (
     <>
-      <header className="workspace-header">
-        <div>
-          <SplitText
-            text={workspaceTitle}
-            tag="h1"
-            trigger="load"
-            splitType="words"
-            duration={0.4}
-            delay={18}
-            from={{ opacity: 0.15, y: 12 }}
-            textAlign="left"
-            mask
-          />
-          <p className="workspace-header-meta">
-            {preview
-              ? 'Overview of platform modules available once your developer handles are linked.'
-              : 'Synced platform reports and daily engineering progress.'}
-          </p>
-        </div>
-        {children}
-      </header>
+      <div data-cube-slot>
+        <header className="workspace-header" data-cube-plane>
+          <div>
+            <SplitText
+              text={workspaceTitle}
+              tag="h1"
+              trigger="load"
+              splitType="words"
+              duration={0.4}
+              delay={18}
+              from={{ opacity: 0.15, y: 12 }}
+              textAlign="left"
+              mask
+            />
+            <p className="workspace-header-meta">
+              {preview
+                ? 'Overview of platform modules available once your developer handles are linked.'
+                : 'Synced platform reports and daily engineering progress.'}
+            </p>
+          </div>
+          {children}
+        </header>
+      </div>
 
       {chapters.length > 0 && activeReport && (
-        <section className="reports-shell" aria-label="Platform reports">
+        <div data-cube-slot>
+          <section className="reports-shell" data-cube-plane aria-label="Platform reports">
           <div style={{ marginBottom: '1rem', overflowX: 'auto' }}>
             <RubberSegment
           items={chapterOptions}
@@ -187,7 +190,7 @@ export default function WorkspaceScene({ data, user, snapshots, preview, name, c
         />
       </div>
 
-      <BorderGlow borderRadius={10} glowIntensity={0.38} fillOpacity={0.1}>
+      <BorderGlow borderRadius={10} glowIntensity={0.38} fillOpacity={0.1} backgroundColor="rgba(15, 16, 21, 0.84)">
             <div className="report-panel" role="tabpanel" style={{ border: 'none', background: 'transparent' }}>
               <div className="report-panel-header">
                 <h2>{activeReport.title}</h2>
@@ -206,7 +209,8 @@ export default function WorkspaceScene({ data, user, snapshots, preview, name, c
               />
             </div>
           </BorderGlow>
-        </section>
+          </section>
+        </div>
       )}
     </>
   );

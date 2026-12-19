@@ -62,6 +62,7 @@ export default function FlipCard({
   const shownRef = useRef(shown);
   shownRef.current = shown;
   const rootRef = useRef(null);
+  const boundsRef = useRef(null);
   const grip = useRef(null);
   const spin = useRef(null);
   const target = useRef(shown ? 180 : 0);
@@ -163,9 +164,18 @@ export default function FlipCard({
       return;
     }
     if (!tilt || reduce || disabled || e.pointerType === 'touch') return;
-    const r = e.currentTarget.getBoundingClientRect();
-    const px = clamp((e.clientX - r.left) / r.width, 0, 1);
-    const py = clamp((e.clientY - r.top) / r.height, 0, 1);
+    if (!boundsRef.current) {
+      boundsRef.current = {
+        rect: e.currentTarget.getBoundingClientRect(),
+        scrollX: window.scrollX,
+        scrollY: window.scrollY,
+      };
+    }
+    const { rect: r, scrollX, scrollY } = boundsRef.current;
+    const left = r.left - (window.scrollX - scrollX);
+    const top = r.top - (window.scrollY - scrollY);
+    const px = clamp((e.clientX - left) / r.width, 0, 1);
+    const py = clamp((e.clientY - top) / r.height, 0, 1);
     tiltX.set((0.5 - py) * 2 * tiltMax);
     tiltY.set((px - 0.5) * 2 * tiltMax);
     gx.set(px * 100);
@@ -234,9 +244,15 @@ export default function FlipCard({
       onPointerCancel={e => release(e, true)}
       onLostPointerCapture={e => release(e, true)}
       onPointerEnter={e => {
+        boundsRef.current = {
+          rect: e.currentTarget.getBoundingClientRect(),
+          scrollX: window.scrollX,
+          scrollY: window.scrollY,
+        };
         if (!reduce && !disabled && e.pointerType !== 'touch') lift.set(hoverScale);
       }}
       onPointerLeave={() => {
+        boundsRef.current = null;
         if (!grip.current) rest();
       }}
       onKeyDown={onKeyDown}
