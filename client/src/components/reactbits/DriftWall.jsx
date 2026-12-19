@@ -58,6 +58,8 @@ const DriftWall = ({
   const pointerRef = useRef({ x: 0, y: 0 });
   const pointerDampedRef = useRef({ x: 0, y: 0 });
   const lastTsRef = useRef(null);
+  const visibleRef = useRef(true);
+  const rectRef = useRef(null);
 
   const [containerHeight, setContainerHeight] = useState(600);
   const [activeId, setActiveId] = useState(null);
@@ -122,6 +124,11 @@ const DriftWall = ({
 
   useEffect(() => {
     const animate = ts => {
+      if (!visibleRef.current || document.hidden) {
+        rafRef.current = null;
+        lastTsRef.current = null;
+        return;
+      }
       if (lastTsRef.current === null) lastTsRef.current = ts;
       const dt = Math.min(0.05, Math.max(0, ts - lastTsRef.current) / 1000);
       lastTsRef.current = ts;
@@ -162,8 +169,34 @@ const DriftWall = ({
       rafRef.current = requestAnimationFrame(animate);
     };
 
-    rafRef.current = requestAnimationFrame(animate);
+    const startLoop = () => {
+      if (!rafRef.current && visibleRef.current && !document.hidden) {
+        lastTsRef.current = null;
+        rafRef.current = requestAnimationFrame(animate);
+      }
+    };
+
+    let io = null;
+    if (typeof IntersectionObserver !== 'undefined' && containerRef.current) {
+      io = new IntersectionObserver(
+        ([entry]) => {
+          visibleRef.current = entry.isIntersecting;
+          if (entry.isIntersecting) startLoop();
+        },
+        { rootMargin: '120px' }
+      );
+      io.observe(containerRef.current);
+    }
+
+    const onVisibility = () => {
+      if (!document.hidden) startLoop();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    startLoop();
     return () => {
+      io?.disconnect();
+      document.removeEventListener('visibilitychange', onVisibility);
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
       lastTsRef.current = null;
@@ -183,16 +216,21 @@ const DriftWall = ({
 
   const handlePointerMove = useCallback(
     e => {
-      const rect = containerRef.current?.getBoundingClientRect();
-      if (!rect) return;
+      if (!rectRef.current) {
+        const rect = containerRef.current?.getBoundingClientRect();
+        if (!rect) return;
+        rectRef.current = { rect, scrollX: window.scrollX, scrollY: window.scrollY };
+      }
+      const { rect, scrollX, scrollY } = rectRef.current;
+      const left = rect.left - (window.scrollX - scrollX);
+      const top = rect.top - (window.scrollY - scrollY);
       if (parallax > 0 && !reduced) {
         pointerRef.current = {
-          x: (e.clientX - rect.left) / rect.width - 0.5,
-          y: (e.clientY - rect.top) / rect.height - 0.5
+          x: (e.clientX - left) / rect.width - 0.5,
+          y: (e.clientY - top) / rect.height - 0.5
         };
       }
-      const hit = document.elementFromPoint(e.clientX, e.clientY);
-      const tile = hit && hit.closest ? hit.closest('[data-tile-id]') : null;
+      const tile = e.target && e.target.closest ? e.target.closest('[data-tile-id]') : null;
       if (!tile) return;
       const id = tile.dataset.tileId;
       if (id === activeIdRef.current) return;
@@ -205,6 +243,7 @@ const DriftWall = ({
 
   const handlePointerLeaveWall = useCallback(() => {
     wallHoveredRef.current = false;
+    rectRef.current = null;
     pointerRef.current = { x: 0, y: 0 };
     release();
   }, [release]);
@@ -278,6 +317,8 @@ const DriftWall = ({
       onPointerMove={handlePointerMove}
       onPointerEnter={() => {
         wallHoveredRef.current = true;
+        const rect = containerRef.current?.getBoundingClientRect();
+        rectRef.current = rect ? { rect, scrollX: window.scrollX, scrollY: window.scrollY } : null;
       }}
       onPointerLeave={handlePointerLeaveWall}
       role="group"

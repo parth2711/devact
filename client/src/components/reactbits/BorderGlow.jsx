@@ -82,6 +82,8 @@ const BorderGlow = ({
   fillOpacity = 0.1,
 }) => {
   const cardRef = useRef(null);
+  const pointerRafRef = useRef(0);
+  const pointerPosRef = useRef({ x: 0, y: 0 });
 
   const getCenterOfElement = useCallback((el) => {
     const { width, height } = el.getBoundingClientRect();
@@ -111,19 +113,29 @@ const BorderGlow = ({
   }, [getCenterOfElement]);
 
   const handlePointerMove = useCallback((e) => {
-    const card = cardRef.current;
-    if (!card) return;
+    pointerPosRef.current.x = e.clientX;
+    pointerPosRef.current.y = e.clientY;
+    if (pointerRafRef.current) return;
+    pointerRafRef.current = requestAnimationFrame(() => {
+      pointerRafRef.current = 0;
+      const card = cardRef.current;
+      if (!card) return;
 
-    const rect = card.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
+      const rect = card.getBoundingClientRect();
+      const x = pointerPosRef.current.x - rect.left;
+      const y = pointerPosRef.current.y - rect.top;
 
-    const edge = getEdgeProximity(card, x, y);
-    const angle = getCursorAngle(card, x, y);
+      const edge = getEdgeProximity(card, x, y);
+      const angle = getCursorAngle(card, x, y);
 
-    card.style.setProperty('--edge-proximity', `${(edge * 100).toFixed(3)}`);
-    card.style.setProperty('--cursor-angle', `${angle.toFixed(3)}deg`);
+      card.style.setProperty('--edge-proximity', `${(edge * 100).toFixed(3)}`);
+      card.style.setProperty('--cursor-angle', `${angle.toFixed(3)}deg`);
+    });
   }, [getEdgeProximity, getCursorAngle]);
+
+  useEffect(() => () => {
+    if (pointerRafRef.current) cancelAnimationFrame(pointerRafRef.current);
+  }, []);
 
   useEffect(() => {
     if (!animated || !cardRef.current) return;

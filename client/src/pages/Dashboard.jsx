@@ -18,7 +18,9 @@ import {
   AlertTriangle,
   RotateCw,
 } from 'lucide-react';
+import CubeRoomBackground from '../components/CubeRoomBackground';
 import WorkspaceScene from '../components/WorkspaceScene';
+import useCubeScrollPlanes from '../hooks/useCubeScrollPlanes';
 import Counter from '../components/reactbits/Counter';
 import SpringCheck from '../components/reactbits/SpringCheck';
 import SquishSwitch from '../components/reactbits/SquishSwitch';
@@ -262,9 +264,9 @@ function GoalsWidget() {
                 height={g.type === 'custom' ? 46 : 58}
                 radius={8}
                 actionWidth={68}
-                rowColor="#09090b"
+                rowColor="rgba(12, 13, 17, 0.85)"
                 actionColor="#ef4444"
-                drawerColor="#18181b"
+                drawerColor="rgba(24, 24, 27, 0.88)"
                 onAction={() => removeGoal(g.id)}
                 onCommit={() => removeGoal(g.id)}
               >
@@ -384,6 +386,7 @@ function GoalsWidget() {
 
 function Dashboard() {
   const { user } = useAuth();
+  const contentRef = useRef(null);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
@@ -393,6 +396,8 @@ function Dashboard() {
   const [cooldownUntilMs, setCooldownUntilMs] = useState(0);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [toast, setToast] = useState(null);
+
+  useCubeScrollPlanes(contentRef, !loading, shadowMode);
 
   const applyCooldownFromResponse = useCallback((payload) => {
     if (payload?.resetAt) {
@@ -679,10 +684,10 @@ function Dashboard() {
     },
   ];
 
-  if (loading) return <DashboardSkeleton />;
-
   return (
-    <div className={`page dashboard-page tracker-workspace ${shadowMode ? 'shadow-mode' : ''}`}>
+    <div className={`cube-room-stage ${shadowMode ? 'shadow-mode' : ''}`}>
+      <CubeRoomBackground accentMode={shadowMode ? 'shadow' : 'default'} />
+
       {toast && (
         <div className="da-toast-layer">
           <SwipeToast
@@ -710,6 +715,13 @@ function Dashboard() {
           />
         </div>
       )}
+
+      {loading ? (
+        <div className="cube-room-content">
+          <DashboardSkeleton />
+        </div>
+      ) : (
+        <div ref={contentRef} className={`page dashboard-page tracker-workspace cube-room-content ${shadowMode ? 'shadow-mode' : ''}`}>
 
       <WorkspaceScene user={user} snapshots={snapshots} data={data} name={firstName}>
         <div className="dashboard-header-actions">
@@ -757,96 +769,114 @@ function Dashboard() {
       )}
 
       {!hasAny && (
-        <div style={{ margin: '1.5rem 0' }}>
-          <BorderGlow borderRadius={10} glowIntensity={0.35} fillOpacity={0.08}>
-            <section className="tracker-onboarding" style={{ margin: 0, border: 'none', background: 'transparent' }}>
-              <h2>Connect your first developer account</h2>
-              <p>Select any platform in your profile settings to start collecting activity and daily snapshots.</p>
-              <div className="tracker-onboarding-links">
-                {[
-                  { label: 'GitHub', detail: 'Repositories and contribution history' },
-                  { label: 'Codeforces', detail: 'Contest ratings and submissions' },
-                  { label: 'LeetCode', detail: 'Problem counts and practice queue' },
-                  { label: 'WakaTime', detail: 'Weekly coding hours and languages' },
-                ].map(({ label, detail }) => (
-                  <Link key={label} to="/profile">
-                    <strong>{label}</strong>
-                    <small>{detail}</small>
-                  </Link>
-                ))}
-              </div>
-            </section>
-          </BorderGlow>
+        <div data-cube-slot style={{ margin: '1.5rem 0' }}>
+          <div data-cube-plane>
+            <BorderGlow borderRadius={10} glowIntensity={0.35} fillOpacity={0.08} backgroundColor="rgba(15, 16, 21, 0.84)">
+              <section className="tracker-onboarding" style={{ margin: 0, border: 'none', background: 'transparent' }}>
+                <h2>Connect your first developer account</h2>
+                <p>Select any platform in your profile settings to start collecting activity and daily snapshots.</p>
+                <div className="tracker-onboarding-links">
+                  {[
+                    { label: 'GitHub', detail: 'Repositories and contribution history' },
+                    { label: 'Codeforces', detail: 'Contest ratings and submissions' },
+                    { label: 'LeetCode', detail: 'Problem counts and practice queue' },
+                    { label: 'WakaTime', detail: 'Weekly coding hours and languages' },
+                  ].map(({ label, detail }) => (
+                    <Link key={label} to="/profile">
+                      <strong>{label}</strong>
+                      <small>{detail}</small>
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            </BorderGlow>
+          </div>
         </div>
       )}
 
-      <div className="footprint-band">
-        <ContextMeter
-          title={footprintData.title}
-          items={footprintData.items}
-          limit={footprintData.limit}
-          unit={footprintData.unit}
-          defaultOpen
-          showRemaining={false}
-          width="100%"
-          radius={10}
-          surfaceColor="#111114"
-          color="#fafafa"
-        />
+      <div className="footprint-band" data-cube-slot>
+        <div data-cube-plane>
+          <ContextMeter
+            title={footprintData.title}
+            items={footprintData.items}
+            limit={footprintData.limit}
+            unit={footprintData.unit}
+            defaultOpen
+            showRemaining={false}
+            width="100%"
+            radius={10}
+            surfaceColor="rgba(15, 16, 21, 0.84)"
+            color="#fafafa"
+          />
+        </div>
       </div>
 
       <div className="tracker-daily-grid">
-        <BorderGlow borderRadius={10} glowIntensity={0.35} fillOpacity={0.08} colors={['#f97316', '#3b82f6', '#27272a']}>
-          <div style={{ height: '100%' }}>
-            <StreakWidget />
+        <div data-cube-slot>
+          <div data-cube-plane style={{ height: '100%' }}>
+            <BorderGlow borderRadius={10} glowIntensity={0.35} fillOpacity={0.08} backgroundColor="rgba(15, 16, 21, 0.84)" colors={['#f97316', '#3b82f6', '#27272a']}>
+              <div style={{ height: '100%' }}>
+                <StreakWidget />
+              </div>
+            </BorderGlow>
           </div>
-        </BorderGlow>
-        <BorderGlow borderRadius={10} glowIntensity={0.35} fillOpacity={0.08} colors={['#22c55e', '#3b82f6', '#27272a']}>
-          <div style={{ height: '100%' }}>
-            <GoalsWidget />
+        </div>
+        <div data-cube-slot>
+          <div data-cube-plane style={{ height: '100%' }}>
+            <BorderGlow borderRadius={10} glowIntensity={0.35} fillOpacity={0.08} backgroundColor="rgba(15, 16, 21, 0.84)" colors={['#22c55e', '#3b82f6', '#27272a']}>
+              <div style={{ height: '100%' }}>
+                <GoalsWidget />
+              </div>
+            </BorderGlow>
           </div>
-        </BorderGlow>
+        </div>
       </div>
 
       {shadowMode && data?.shadow && (
-        <section aria-label="Anti-metrics" className="metric-strip" style={{ borderColor: 'rgba(244, 63, 94, 0.35)' }}>
-          <div className="metric-cell shadow-card">
-            <span className="stat-value"><Counter value={data.shadow.longestZeroStreak || 0} fontSize={28} fontWeight={600} color="#fda4af" /></span>
-            <span className="stat-label">Longest Zero-Commit Streak (Days)</span>
-          </div>
-          <div className="metric-cell shadow-card">
-            <span className="stat-value" style={{ fontSize: '1.15rem' }}>
-              {data.shadow.oldestRepo?.name || 'None'}
-            </span>
-            <span className="stat-label">
-              Most Dormant Repository {data.shadow.oldestRepo?.daysAgo ? `(${data.shadow.oldestRepo.daysAgo} days ago)` : ''}
-            </span>
-          </div>
-          <div className="metric-cell shadow-card">
-            <span className="stat-value"><Counter value={data.shadow.lcStruggle || 0} fontSize={28} fontWeight={600} color="#fda4af" /></span>
-            <span className="stat-label">Recent Unsolved Attempts</span>
-          </div>
-        </section>
+        <div data-cube-slot>
+          <section data-cube-plane aria-label="Anti-metrics" className="metric-strip" style={{ borderColor: 'rgba(244, 63, 94, 0.35)' }}>
+            <div className="metric-cell shadow-card">
+              <span className="stat-value"><Counter value={data.shadow.longestZeroStreak || 0} fontSize={28} fontWeight={600} color="#fda4af" /></span>
+              <span className="stat-label">Longest Zero-Commit Streak (Days)</span>
+            </div>
+            <div className="metric-cell shadow-card">
+              <span className="stat-value" style={{ fontSize: '1.15rem' }}>
+                {data.shadow.oldestRepo?.name || 'None'}
+              </span>
+              <span className="stat-label">
+                Most Dormant Repository {data.shadow.oldestRepo?.daysAgo ? `(${data.shadow.oldestRepo.daysAgo} days ago)` : ''}
+              </span>
+            </div>
+            <div className="metric-cell shadow-card">
+              <span className="stat-value"><Counter value={data.shadow.lcStruggle || 0} fontSize={28} fontWeight={600} color="#fda4af" /></span>
+              <span className="stat-label">Recent Unsolved Attempts</span>
+            </div>
+          </section>
+        </div>
       )}
 
-      <div className="modules-section-head">
-        <h2 className="section-title" style={{ marginBottom: 0 }}>Workspace modules</h2>
-        <span className="modules-section-hint">Click or flick any card to inspect live stats</span>
+      <div className="modules-section-head" data-cube-slot>
+        <div data-cube-plane style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap', width: '100%' }}>
+          <h2 className="section-title" style={{ marginBottom: 0 }}>Workspace modules</h2>
+          <span className="modules-section-hint">Click or flick any card to inspect live stats</span>
+        </div>
       </div>
 
       <div className="flip-module-grid">
         {modules.map((mod) => (
-          <FlipCard
-            key={mod.to}
-            width="100%"
-            height={212}
-            radius={10}
-            background="#111114"
-            color="#fafafa"
-            tiltMax={8}
-            glareOpacity={0.14}
-            hoverScale={1.015}
-            ariaLabel={`${mod.title} interactive card`}
+          <div key={mod.to} data-cube-slot>
+            <div data-cube-plane>
+              <FlipCard
+                width="100%"
+                height={212}
+                radius={10}
+                background="rgba(15, 16, 21, 0.86)"
+                color="#fafafa"
+                shadow={false}
+                tiltMax={8}
+                glareOpacity={0.14}
+                hoverScale={1.015}
+                ariaLabel={`${mod.title} interactive card`}
             front={
               <div className="flip-module-face">
                 <div>
@@ -902,9 +932,13 @@ function Dashboard() {
                 </div>
               </div>
             }
-          />
+              />
+            </div>
+          </div>
         ))}
       </div>
+        </div>
+      )}
     </div>
   );
 }

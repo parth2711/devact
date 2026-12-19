@@ -167,6 +167,13 @@
   background: var(--bg-base);
 }
 
+.cube-room-stage .report-metrics-row,
+.cube-room-stage .report-list,
+.cube-room-stage .report-tags span,
+.cube-room-stage .report-panel .history-panel {
+  background: rgba(11, 12, 16, 0.62);
+}
+
 .report-empty-notice {
   color: var(--text-secondary);
   font-size: 0.875rem;
