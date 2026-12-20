@@ -1,13 +1,82 @@
 const SyncData = require('../models/SyncData');
+const UpsolveItem = require('../models/UpsolveItem');
+const JournalEntry = require('../models/JournalEntry');
 const User = require('../models/User');
 const { getUserStats, getUserRepos, resolveGithubToken } = require('../services/github.service');
 const { getUserInfo } = require('../services/codeforces.service');
 const { getLeetCodeStats } = require('../services/leetcode.service');
 const { syncUserData } = require('../services/sync.service');
+const { buildPracticeWorkspace } = require('./cp.controller');
 
-function buildDashboardPayload(syncData) {
+function todayStr() {
+  return new Date().toISOString().split('T')[0];
+}
+
+function buildRecentGithubDaily(syncData) {
+  const calendarWeeks = syncData?.github?.calendar?.weeks;
+  const activity = syncData?.github?.activity;
+  if (!calendarWeeks?.length && !activity?.length) return null;
+
+  const countsByDate = new Map();
+
+  if (Array.isArray(calendarWeeks) && calendarWeeks.length > 0) {
+    for (const week of calendarWeeks) {
+      for (const day of week.contributionDays || []) {
+        if (day?.date) {
+          countsByDate.set(day.date, Number(day.contributionCount) || 0);
+        }
+      }
+    }
+  } else if (Array.isArray(activity)) {
+    for (const ev of activity) {
+      if (!ev?.createdAt) continue;
+      const dateKey = String(ev.createdAt).slice(0, 10);
+      const weight =
+        ev.type === 'PushEvent' ? Math.max(1, Number(ev.payload?.commits) || 1) : 1;
+      countsByDate.set(dateKey, (countsByDate.get(dateKey) || 0) + weight);
+    }
+  }
+
+  const daily = [];
+  const todayUtc = new Date();
+  todayUtc.setUTCHours(0, 0, 0, 0);
+
+  let total30d = 0;
+  let activeDays30d = 0;
+  for (let offset = 29; offset >= 0; offset--) {
+    const d = new Date(todayUtc.getTime() - offset * 86400000);
+    const key = d.toISOString().split('T')[0];
+    const count = countsByDate.get(key) || 0;
+    daily.push({ date: key, count });
+    total30d += count;
+    if (count > 0) activeDays30d++;
+  }
+
+  return { daily, total30d, activeDays30d };
+}
+
+function buildDashboardPayload(syncData, savedUpsolves = [], options = {}) {
+  const workspace = buildPracticeWorkspace(syncData, savedUpsolves);
+  const nextProblemRaw = workspace.items.find((it) => it.status !== 'upsolved') || null;
+  const nextProblem = nextProblemRaw
+    ? {
+        problemKey: nextProblemRaw.problemKey,
+        platform: nextProblemRaw.platform,
+        title: nextProblemRaw.title,
+        link: nextProblemRaw.link,
+        rating: nextProblemRaw.rating,
+        verdict: nextProblemRaw.verdict,
+        isDue: nextProblemRaw.isDue,
+      }
+    : null;
+
+  const decayAlerts = (syncData.skillDecay?.items || [])
+    .filter((item) => item.daysSince > 10)
+    .slice(0, 3);
+
   const data = {
     github: null,
+    githubActivity: buildRecentGithubDaily(syncData),
     codeforces: null,
     leetcode: null,
     wakatime: null,
@@ -15,6 +84,12 @@ function buildDashboardPayload(syncData) {
     packages: null,
     lastSyncedAt: syncData.lastFullSync || null,
     shadow: null,
+    upsolve: {
+      ...workspace.summary,
+      nextProblem,
+    },
+    decayAlerts,
+    todayJournaled: Boolean(options.todayJournaled),
     syncing: false,
   };
 
@@ -101,15 +176,23 @@ function buildDashboardPayload(syncData) {
 // @access  Private
 const getDashboardData = async (req, res) => {
   try {
-    const user = await User.findById(req.user._id).select('+githubAccessToken') || req.user;
-    let syncData = await SyncData.findOne({ userId: user._id });
+    const [userDoc, initialSyncData, savedUpsolves, todayJournalEntry] = await Promise.all([
+      User.findById(req.user._id).select('+githubAccessToken'),
+      SyncData.findOne({ userId: req.user._id }),
+      UpsolveItem.find({ userId: req.user._id }).lean(),
+      JournalEntry.exists({ userId: req.user._id, date: todayStr() }),
+    ]);
+    const user = userDoc || req.user;
+    let syncData = initialSyncData;
 
     const missingGithub = Boolean(user.githubUsername && !syncData?.github?.stats);
     const missingCodeforces = Boolean(user.codeforcesHandle && !syncData?.codeforces?.userInfo);
     const missingLeetcode = Boolean(user.leetcodeUsername && !syncData?.leetcode?.stats);
 
     if (syncData?.lastFullSync && !missingGithub && !missingCodeforces && !missingLeetcode) {
-      return res.json(buildDashboardPayload(syncData));
+      return res.json(
+        buildDashboardPayload(syncData, savedUpsolves, { todayJournaled: Boolean(todayJournalEntry) })
+      );
     }
 
     // Populate initial or newly-linked account data synchronously (serverless-safe)
@@ -121,7 +204,9 @@ const getDashboardData = async (req, res) => {
     }
 
     if (syncData) {
-      const payload = buildDashboardPayload(syncData);
+      const payload = buildDashboardPayload(syncData, savedUpsolves, {
+        todayJournaled: Boolean(todayJournalEntry),
+      });
       if (user.githubUsername && !payload.github) {
         const token = resolveGithubToken(user);
         try {

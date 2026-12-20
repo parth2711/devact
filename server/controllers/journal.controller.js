@@ -54,6 +54,42 @@ const upsertTodayEntry = async (req, res) => {
   }
 };
 
+// @desc    Append a quick note or focus log to today's entry
+// @route   POST /api/journal/today/append
+// @access  Private
+const appendTodayEntry = async (req, res) => {
+  try {
+    const { line, tag } = req.body;
+    if (!line || typeof line !== 'string' || !line.trim()) {
+      return res.status(400).json({ message: 'Log line cannot be empty.' });
+    }
+
+    const cleanLine = line.trim().slice(0, 600);
+    const formattedLine = cleanLine.startsWith('-') ? cleanLine : `- ${cleanLine}`;
+    const existing = await JournalEntry.findOne({ userId: req.user._id, date: todayStr() });
+
+    const nextContent = existing?.content
+      ? `${existing.content.trimEnd()}\n${formattedLine}`
+      : formattedLine;
+
+    const existingTags = Array.isArray(existing?.tags) ? existing.tags : [];
+    const nextTags =
+      tag && typeof tag === 'string' && tag.trim() && !existingTags.includes(tag.trim())
+        ? [...existingTags, tag.trim().slice(0, 32)]
+        : existingTags;
+
+    const entry = await JournalEntry.findOneAndUpdate(
+      { userId: req.user._id, date: todayStr() },
+      { $set: { content: nextContent, tags: nextTags } },
+      { upsert: true, new: true, setDefaultsOnInsert: true, runValidators: true }
+    );
+
+    res.json(entry);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
 // @desc    Delete today's entry
 // @route   DELETE /api/journal/today
 // @access  Private
@@ -66,4 +102,4 @@ const deleteTodayEntry = async (req, res) => {
   }
 };
 
-module.exports = { getEntries, getTodayEntry, upsertTodayEntry, deleteTodayEntry };
+module.exports = { getEntries, getTodayEntry, upsertTodayEntry, appendTodayEntry, deleteTodayEntry };

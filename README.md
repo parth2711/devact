@@ -32,24 +32,26 @@ Background synchronization keeps the UI fast without blocking page loads on exte
 ## Features
 
 ### Activity and Version Control
-- **GitHub Metrics:** Tracks commit history, yearly contribution calendar, pull requests, and repository metrics.
+- **GitHub Metrics:** Tracks daily contribution velocity (7/14/30-day contributions & stars history), yearly contribution calendar, pull requests, and repository metrics.
 - **Repository Visualizer:** Interactive wheel selector, 52-week commit area chart, language distribution, file tree explorer, and Gemini-powered architecture review with multi-model fallback.
 - **WakaTime Metrics:** Rolling 7-day coding duration and language breakdown using encrypted API keys.
 
-### Competitive Programming
+### Competitive Programming & Upsolving
 - **Multi-Platform Ratings:** Live contest ratings, peak ranks, and difficulty distributions across Codeforces and LeetCode.
-- **Contest Calendar & Practice Review:** Upcoming round countdowns plus an attempted-problem review queue with direct editorial links.
+- **Smart Upsolve Queue & AI Hints:** Automatically imports unsolved Codeforces and LeetCode attempts (excluding already-solved problems), supports custom problem entries, progressive 3-level Gemini AI hints (Direction, Key Insight & Verdict Fix, Algorithm Blueprint), post-mortem notes, recurring mistake tags, and spaced-repetition scheduling (`1d / 3d / 7d / 14d`).
+- **Contest Calendar:** Upcoming round countdowns with registration links and 1-click Google Calendar export from the dashboard.
 
-### Analytics and Developer Health
+### Productivity, Analytics & Spatial Workspace
+- **Action Engine & Focus Sprint Timer:** Dashboard surfaces prioritized next actions (due upsolves, decaying skills, next contest) alongside a persistent `15m / 25m / 45m` Focus Sprint timer and quick engineering log that appends straight to today's journal.
 - **Interactive Telemetry:** Scrubbable activity ribbons, radial footprint breakdowns, spring-physics goal target sliders, swipeable goal rows, and zoomable coding streaks.
 - **Skill Decay & Shadow Mode:** Highlights rusty languages/tags and exposes dormant repositories or inactivity streaks.
-- **Public Profiles & Journal:** Shareable read-only profiles at `/u/:username` and searchable Markdown engineering logs.
+- **3D Cube Workspace & Public Profiles:** Interactive Three.js 3D grid cube backdrop with cursor parallax and wall-pinned scroll physics on `/dashboard` and shareable read-only profiles at `/u/:username`, plus searchable Markdown engineering logs.
 
 ---
 
 ## Tech Stack
 
-- **Frontend:** React 19, Vite, React Router 7, Recharts, Motion, Axios, Lucide React
+- **Frontend:** React 19, Vite, React Router 7, Three.js, Recharts, Motion, Axios, Lucide React
 - **Backend:** Node.js, Express 4, Mongoose 8, Passport (GitHub OAuth 2.0), JWT, Helmet, express-rate-limit, node-cron
 - **Database & Hosting:** MongoDB Atlas, Vercel Serverless Functions
 - **Testing & CI:** Vitest, Supertest, ESLint, GitHub Actions
@@ -122,7 +124,7 @@ devact/
 | `GITHUB_CLIENT_ID` | No | None | GitHub OAuth App client ID |
 | `GITHUB_CLIENT_SECRET` | No | None | GitHub OAuth App client secret |
 | `GITHUB_CALLBACK_URL` | No | `http://localhost:5000/api/auth/github/callback` | Callback URL registered in GitHub OAuth App |
-| `GEMINI_API_KEY` | No | None | Google Gemini API key for repository architecture analysis |
+| `GEMINI_API_KEY` | No | None | Google Gemini API key for repository architecture review and progressive upsolve hints |
 | `CRON_SECRET` | No | None | Bearer token required by `/api/cron/sync` |
 
 ---

@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import CubeRoomBackground from '../components/CubeRoomBackground';
 import WorkspaceScene from '../components/WorkspaceScene';
+import { TodayActionCard, FocusLogCard } from '../components/DashboardActionDeck';
 import useCubeScrollPlanes from '../hooks/useCubeScrollPlanes';
 import Counter from '../components/reactbits/Counter';
 import SpringCheck from '../components/reactbits/SpringCheck';
@@ -641,17 +642,21 @@ function Dashboard() {
       ],
     },
     {
-      to: '/practice',
-      shortLabel: 'Practice Review',
+      to: data?.upsolve?.dueCount ? '/practice?tab=due' : '/practice',
+      shortLabel: 'Upsolve Queue',
       icon: <FileEdit size={16} />,
-      title: 'Practice Review',
-      badge: data?.shadow?.lcStruggle ? `${data.shadow.lcStruggle} queued` : 'Attempted queue',
-      connected: Boolean(data?.shadow?.lcStruggle),
-      description: 'Revisit unsolved attempts with direct editorial references and targeted filters.',
+      title: 'Smart Upsolve Queue',
+      badge: data?.upsolve?.dueCount
+        ? `${data.upsolve.dueCount} due`
+        : data?.upsolve?.activeCount
+        ? `${data.upsolve.activeCount} active`
+        : 'Upsolve coach',
+      connected: Boolean(data?.upsolve?.activeCount || data?.upsolve?.upsolvedCount),
+      description: 'Progressive 3-level AI hints, WA/TLE post-mortems, and spaced repetition on failed attempts.',
       telemetry: [
-        ['Unsolved queue', String(data?.shadow?.lcStruggle ?? 0)],
-        ['Sources', 'Codeforces & LeetCode'],
-        ['Action', 'Pick up failed submissions'],
+        ['Due / Active', `${data?.upsolve?.dueCount ?? 0} due / ${data?.upsolve?.activeCount ?? 0} active`],
+        ['Upsolved', String(data?.upsolve?.upsolvedCount ?? 0)],
+        ['Top mistake', data?.upsolve?.topMistakes?.[0]?.label || 'None logged'],
       ],
     },
     {
@@ -767,6 +772,19 @@ function Dashboard() {
           <LatticeLoader label="Initial synchronization is running" status="working" pattern="sweep" grid={4} cellSize={4} gap={2} fontSize={13} />
         </div>
       )}
+
+      <div className="tracker-daily-grid" style={{ marginBottom: '1.35rem' }}>
+        <div data-cube-slot>
+          <div data-cube-plane style={{ height: '100%' }}>
+            <TodayActionCard data={data} />
+          </div>
+        </div>
+        <div data-cube-slot>
+          <div data-cube-plane style={{ height: '100%' }}>
+            <FocusLogCard data={data} onNotify={setToast} />
+          </div>
+        </div>
+      </div>
 
       {!hasAny && (
         <div data-cube-slot style={{ margin: '1.5rem 0' }}>

@@ -85,7 +85,16 @@ async function getFailedProblems(handle) {
     throw new Error(data.comment || 'Failed to fetch submissions');
   }
 
-  const failed = data.result.filter(sub => sub.verdict && sub.verdict !== 'OK');
+  const solved = new Set();
+  for (const sub of data.result) {
+    if (sub.verdict === 'OK' && sub.problem) {
+      solved.add(`${sub.contestId}-${sub.problem.index}`);
+    }
+  }
+
+  const failed = data.result.filter(
+    sub => sub.verdict && sub.verdict !== 'OK' && sub.problem && !solved.has(`${sub.contestId}-${sub.problem.index}`)
+  );
 
   // Deduplicate: keep only most recent per contestId+index
   const seen = new Map();
@@ -98,6 +107,7 @@ async function getFailedProblems(handle) {
         contestId: sub.contestId,
         rating: sub.problem.rating || null,
         verdict: sub.verdict,
+        tags: Array.isArray(sub.problem.tags) ? sub.problem.tags : [],
         link: `https://codeforces.com/contest/${sub.contestId}/problem/${sub.problem.index}`,
         submittedAt: new Date(sub.creationTimeSeconds * 1000),
       });

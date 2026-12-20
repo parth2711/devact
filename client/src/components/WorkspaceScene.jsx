@@ -23,7 +23,7 @@ function reportData(data, key) {
   return key === 'npm' || key === 'pypi' ? data?.packages?.[key] : data?.[key];
 }
 
-function ReportBody({ report, stats, snapshots, preview }) {
+function ReportBody({ report, stats, snapshots, githubActivity, preview }) {
   if (preview) {
     return (
       <p className="report-empty-notice">
@@ -59,6 +59,7 @@ function ReportBody({ report, stats, snapshots, preview }) {
         <ActivityHistory
           platform={report.key}
           snapshots={snapshots}
+          githubActivity={report.key === 'github' ? githubActivity : null}
           fallbackValue={
             report.key === 'github'
               ? stats.totalStars
@@ -205,6 +206,7 @@ export default function WorkspaceScene({ data, user, snapshots, preview, name, c
                 report={activeReport}
                 stats={reportData(data, activeReport.key)}
                 snapshots={snapshots}
+                githubActivity={data?.githubActivity}
                 preview={preview}
               />
             </div>
