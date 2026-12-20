@@ -80,6 +80,7 @@ const syncDataSchema = new mongoose.Schema(
           contestId: Number,
           rating: Number,
           verdict: String,
+          tags: { type: [String], default: [] },
           link: String,
           submittedAt: Date,
         }],

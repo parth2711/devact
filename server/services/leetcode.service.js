@@ -101,7 +101,10 @@ async function getRecentFailedSubmissions(username) {
   const data = await res.json();
   const submissions = data.data?.recentSubmissionList || [];
 
-  const failed = submissions.filter(s => s.statusDisplay !== 'Accepted');
+  const solved = new Set(
+    submissions.filter(s => s.statusDisplay === 'Accepted').map(s => s.titleSlug)
+  );
+  const failed = submissions.filter(s => s.statusDisplay !== 'Accepted' && !solved.has(s.titleSlug));
 
   // Deduplicate: keep most recent per titleSlug
   const seen = new Map();

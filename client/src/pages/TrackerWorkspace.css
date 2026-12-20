@@ -340,6 +340,162 @@
   background: rgba(24, 26, 33, 0.82);
 }
 
+/* Today's Action Engine & Focus Sprint Cards */
+.action-deck-card {
+  border: none !important;
+  background: transparent !important;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.action-deck-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.action-deck-head h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.action-deck-sub {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.action-deck-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  flex: 1;
+}
+
+.action-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(9, 9, 11, 0.45);
+}
+
+.action-row-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.action-row-kicker {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-bottom: 0.18rem;
+}
+
+.action-row-title {
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.action-row-muted {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.action-row-btns {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+
+.action-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.08rem 0.42rem;
+  border-radius: 4px;
+  font-size: 0.68rem;
+  font-family: var(--font-mono);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-secondary);
+}
+
+.action-pill--warn {
+  background: rgba(245, 158, 11, 0.14);
+  color: #fbbf24;
+}
+
+.action-cycle-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent-hover);
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.focus-timer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.65rem 0.85rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(9, 9, 11, 0.45);
+}
+
+.focus-clock {
+  font-family: var(--font-mono);
+  font-size: 1.65rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.focus-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.focus-task-input {
+  padding: 0.48rem 0.75rem !important;
+  font-size: 0.83rem !important;
+  background: rgba(9, 9, 11, 0.45) !important;
+}
+
+.quick-log-form {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: auto;
+}
+
+.quick-log-form .form-input {
+  padding: 0.48rem 0.75rem;
+  font-size: 0.83rem;
+  background: rgba(9, 9, 11, 0.45);
+}
+
 .flip-module-desc {
   margin: 0.45rem 0 0;
   font-size: 0.84rem;
